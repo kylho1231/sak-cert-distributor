@@ -65,3 +65,43 @@ services:
         value: templates/certificate_base.pdf
       - key: PDF_DEBUG_GRID
         value: "false"
+      # Official SAC ITE Seminar certificate template (US Letter Landscape 279.4x215.9mm)
+      # has event title and date pre-printed; toggle to "true" if replacing with a blank template.
+      - key: PDF_SHOW_AWARD
+        value: "false"
+      - key: PDF_SHOW_DATE
+        value: "false"
+      - key: PDF_FONT_FAMILY
+        value: Times
+      - key: PDF_NAME_Y
+        value: "90"
+      - key: PDF_NAME_FONT_SIZE
+        value: "28"
+      - key: PDF_NAME_COLOR
+        value: "11,46,89"
+      - key: PDF_AWARD_Y
+        value: "126"
+      - key: PDF_AWARD_FONT_SIZE
+        value: "16"
+      - key: PDF_AWARD_COLOR
+        value: "30,58,138"
+      - key: PDF_DATE_Y
+        value: "146"
+      - key: PDF_DATE_FONT_SIZE
+        value: "12"
+      - key: PDF_DATE_COLOR
+        value: "71,85,105"
+      - key: PDF_CODE_X
+        value: "214"
+      - key: PDF_CODE_Y
+        value: "201"
+      - key: PDF_CODE_FONT_SIZE
+        value: "8.5"
+      - key: PDF_CODE_COLOR
+        value: "71,85,105"
+      - key: PDF_QR_X
+        value: "239"
+      - key: PDF_QR_Y
+        value: "172"
+      - key: PDF_QR_SIZE
+        value: "26"

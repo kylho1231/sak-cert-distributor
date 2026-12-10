@@ -117,7 +117,11 @@ jobs:
 
           INDEX_STATUS=$(curl -sS -o /tmp/index.html -w '%{http_code}' http://127.0.0.1:8000/index.php)
           test "${INDEX_STATUS}" -eq 200
-          grep -q 'sac.edu.ph' /tmp/index.html
+          grep -q 'Career Ready' /tmp/index.html
+
+          PREVIEW_STATUS=$(curl -sS -o /tmp/preview.pdf -w '%{http_code}' "http://127.0.0.1:8000/api/send-direct.php?action=preview_pdf&upload_id=default&mode=stamp&sample_name=Jhon+Estrabo")
+          test "${PREVIEW_STATUS}" -eq 200
+          head -c 5 /tmp/preview.pdf | grep -q '%PDF-'
 
           VERIFY_STATUS=$(curl -sS -o /dev/null -w '%{http_code}' "http://127.0.0.1:8000/verify.php?code=SAC-2026-NONEXIST")
           test "${VERIFY_STATUS}" -eq 200
@@ -196,7 +200,13 @@ jobs:
 
           INDEX_STATUS=$(curl -sS -o /tmp/docker-index.html -w '%{http_code}' http://127.0.0.1:10000/index.php)
           test "${INDEX_STATUS}" -eq 200
-          grep -q 'sac.edu.ph' /tmp/docker-index.html
+          grep -q 'Career Ready' /tmp/docker-index.html
+
+          PREVIEW_STATUS=$(curl -sS -o /tmp/docker-preview.pdf -w '%{http_code}' "http://127.0.0.1:10000/api/send-direct.php?action=preview_pdf&upload_id=default&mode=stamp&sample_name=Jhon+Estrabo")
+          test "${PREVIEW_STATUS}" -eq 200
+          head -c 5 /tmp/docker-preview.pdf | grep -q '%PDF-'
+
+          docker exec sak-ci-app qpdf --version | head -n 1
 
           VERIFY_STATUS=$(curl -sS -o /dev/null -w '%{http_code}' "http://127.0.0.1:10000/verify.php?code=SAC-2026-SAMPLE01")
           test "${VERIFY_STATUS}" -eq 200

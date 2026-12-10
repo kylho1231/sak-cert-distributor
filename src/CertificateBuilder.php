@@ -14,6 +14,7 @@ use Endroid\QrCode\RoundBlockSizeMode;
 use InvalidArgumentException;
 use RuntimeException;
 use setasign\Fpdi\Fpdi;
+use Throwable;
 
 final class CertificateBuilder
 {
@@ -119,6 +120,156 @@ final class CertificateBuilder
         }
 
         $layout = $this->mergeLayout($this->config->pdfLayout(), $layoutOverrides, $debugGridOverride);
+
+        return $this->stampTemplatePdf($templatePath, $recipient, $layout, true);
+    }
+
+    /**
+     * Verifies a PDF file is readable by FPDI; if compressed with PDF 1.5+ object
+     * streams (e.g. Canva exports), attempts safe qpdf normalization via proc_open.
+     */
+    public function normalizePdfForFpdi(string $pdfPath): string
+    {
+        if ($pdfPath === '' || !is_file($pdfPath) || !is_readable($pdfPath)) {
+            throw new RuntimeException(sprintf(
+                'Certificate PDF template not found or unreadable at: %s',
+                $pdfPath
+            ));
+        }
+
+        $header = @file_get_contents($pdfPath, false, null, 0, 5);
+        if ($header !== '%PDF-') {
+            throw new RuntimeException('Uploaded file is not a valid PDF (missing %PDF- signature).');
+        }
+
+        if ($this->canFpdiImport($pdfPath)) {
+            return $pdfPath;
+        }
+
+        $qpdfBinary = $this->findQpdfBinary();
+        if ($qpdfBinary === null) {
+            throw new RuntimeException(
+                'This PDF uses compression features (PDF 1.5+ object streams) that cannot be stamped directly. Use Direct Attach Mode (works for any PDF version) or re-export the template as PDF 1.4.'
+            );
+        }
+
+        $normalizedPath = sys_get_temp_dir()
+            . DIRECTORY_SEPARATOR
+            . 'sac_fpdi_norm_'
+            . bin2hex(random_bytes(8))
+            . '.pdf';
+
+        $command = [
+            $qpdfBinary,
+            '--object-streams=disable',
+            '--stream-data=uncompress',
+            $pdfPath,
+            $normalizedPath,
+        ];
+
+        $descriptors = [
+            0 => ['pipe', 'r'],
+            1 => ['pipe', 'w'],
+            2 => ['pipe', 'w'],
+        ];
+
+        $process = @proc_open($command, $descriptors, $pipes);
+        if (!is_resource($process)) {
+            @unlink($normalizedPath);
+            throw new RuntimeException(
+                'Unable to invoke PDF normalizer. Use Direct Attach Mode (works for any PDF version) or export the template as PDF 1.4.'
+            );
+        }
+
+        fclose($pipes[0]);
+        $stdout = stream_get_contents($pipes[1]);
+        $stderr = stream_get_contents($pipes[2]);
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+        $exitCode = proc_close($process);
+
+        if (($exitCode !== 0 && $exitCode !== 3) || !is_file($normalizedPath) || filesize($normalizedPath) <= 0) {
+            @unlink($normalizedPath);
+            error_log(sprintf(
+                '[CertificateBuilder] qpdf normalization failed (exit %d): %s %s',
+                $exitCode,
+                trim((string) $stdout),
+                trim((string) $stderr)
+            ));
+
+            throw new RuntimeException(
+                'Unable to normalize this PDF for name stamping. Please use Direct Attach Mode (works for any PDF version) or export the template as PDF 1.4.'
+            );
+        }
+
+        if (!$this->canFpdiImport($normalizedPath)) {
+            @unlink($normalizedPath);
+
+            throw new RuntimeException(
+                'Normalized PDF is still not supported for stamping. Please use Direct Attach Mode (works for any PDF version) or export the template as PDF 1.4.'
+            );
+        }
+
+        return $normalizedPath;
+    }
+
+    /**
+     * Stamps recipient text onto a custom uploaded (or pre-loaded) PDF template.
+     *
+     * @param array<string, mixed> $recipient
+     * @param array<string, mixed> $layoutOverrides
+     */
+    public function renderForCustomTemplate(
+        string $templatePdfPath,
+        array $recipient,
+        array $layoutOverrides = [],
+        bool $includeVerificationFooter = false,
+    ): string {
+        $normalizedPath = $this->normalizePdfForFpdi($templatePdfPath);
+        $shouldCleanup = ($normalizedPath !== $templatePdfPath);
+
+        try {
+            $layout = $this->mergeLayout($this->config->pdfLayout(), $layoutOverrides, null);
+
+            return $this->stampTemplatePdf($normalizedPath, $recipient, $layout, $includeVerificationFooter);
+        } finally {
+            if ($shouldCleanup && is_file($normalizedPath)) {
+                @unlink($normalizedPath);
+            }
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $recipient
+     * @param array{
+     *     debug_grid: bool,
+     *     show_award: bool,
+     *     show_date: bool,
+     *     font_family: string,
+     *     name_y: float,
+     *     name_font_size: float,
+     *     name_color: array{0: int, 1: int, 2: int},
+     *     award_y: float,
+     *     award_font_size: float,
+     *     award_color: array{0: int, 1: int, 2: int},
+     *     date_y: float,
+     *     date_font_size: float,
+     *     date_color: array{0: int, 1: int, 2: int},
+     *     code_x: float,
+     *     code_y: float,
+     *     code_font_size: float,
+     *     code_color: array{0: int, 1: int, 2: int},
+     *     qr_x: float,
+     *     qr_y: float,
+     *     qr_size: float
+     * } $layout
+     */
+    private function stampTemplatePdf(
+        string $templatePath,
+        array $recipient,
+        array $layout,
+        bool $includeVerificationFooter,
+    ): string {
         $fontFamily = $this->resolveFontFamily($layout['font_family']);
 
         $fullName = $this->extractString($recipient, 'full_name', 'Recipient Name');
@@ -164,18 +315,20 @@ final class CertificateBuilder
             $pageWidth
         );
 
-        $this->drawCenteredText(
-            $pdf,
-            $awardTitle,
-            $fontFamily,
-            '',
-            $layout['award_font_size'],
-            $layout['award_color'],
-            $layout['award_y'],
-            $pageWidth
-        );
+        if ($layout['show_award'] === true) {
+            $this->drawCenteredText(
+                $pdf,
+                $awardTitle,
+                $fontFamily,
+                '',
+                $layout['award_font_size'],
+                $layout['award_color'],
+                $layout['award_y'],
+                $pageWidth
+            );
+        }
 
-        if ($eventDate !== '') {
+        if ($layout['show_date'] === true && $eventDate !== '') {
             $this->drawCenteredText(
                 $pdf,
                 $eventDate,
@@ -188,18 +341,20 @@ final class CertificateBuilder
             );
         }
 
-        $this->drawCertificateCode(
-            $pdf,
-            $certificateCode,
-            $fontFamily,
-            $layout['code_font_size'],
-            $layout['code_color'],
-            $layout['code_x'],
-            $layout['code_y']
-        );
+        if ($includeVerificationFooter) {
+            $this->drawCertificateCode(
+                $pdf,
+                $certificateCode,
+                $fontFamily,
+                $layout['code_font_size'],
+                $layout['code_color'],
+                $layout['code_x'],
+                $layout['code_y']
+            );
 
-        $verifyUrl = $this->config->appUrl() . '/verify.php?code=' . rawurlencode($certificateCode);
-        $this->drawQrCode($pdf, $verifyUrl, $layout['qr_x'], $layout['qr_y'], $layout['qr_size']);
+            $verifyUrl = $this->config->appUrl() . '/verify.php?code=' . rawurlencode($certificateCode);
+            $this->drawQrCode($pdf, $verifyUrl, $layout['qr_x'], $layout['qr_y'], $layout['qr_size']);
+        }
 
         if ($layout['debug_grid']) {
             $this->drawDebugGrid($pdf, $pageWidth, $pageHeight, $layout);
@@ -211,6 +366,50 @@ final class CertificateBuilder
         }
 
         return $output;
+    }
+
+    private function canFpdiImport(string $pdfPath): bool
+    {
+        try {
+            $probe = new Fpdi();
+            $pageCount = $probe->setSourceFile($pdfPath);
+            if ($pageCount < 1) {
+                return false;
+            }
+            $probe->importPage(1);
+
+            return true;
+        } catch (Throwable) {
+            return false;
+        }
+    }
+
+    private function findQpdfBinary(): ?string
+    {
+        $isWindows = DIRECTORY_SEPARATOR === '\\';
+        $binaryName = $isWindows ? 'qpdf.exe' : 'qpdf';
+
+        $candidates = $isWindows
+            ? ['C:\\Program Files\\qpdf\\bin\\qpdf.exe']
+            : ['/usr/bin/qpdf', '/usr/local/bin/qpdf', '/opt/homebrew/bin/qpdf'];
+
+        $envPath = getenv('PATH');
+        if (is_string($envPath) && $envPath !== '') {
+            foreach (explode(PATH_SEPARATOR, $envPath) as $dir) {
+                $trimmedDir = trim($dir, " \t\n\r\0\x0B\"");
+                if ($trimmedDir !== '') {
+                    $candidates[] = rtrim($trimmedDir, '/\\') . DIRECTORY_SEPARATOR . $binaryName;
+                }
+            }
+        }
+
+        foreach (array_unique($candidates) as $candidate) {
+            if (is_file($candidate) && ($isWindows || is_executable($candidate))) {
+                return $candidate;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -415,8 +614,12 @@ final class CertificateBuilder
         // Highlight horizontal guide anchors and crosshairs for dynamic fields.
         $centerX = $pageWidth / 2.0;
         $this->drawCrosshair($pdf, $centerX, (float) $layout['name_y'], sprintf('Name Y=%.1f', (float) $layout['name_y']));
-        $this->drawCrosshair($pdf, $centerX, (float) $layout['award_y'], sprintf('Award Y=%.1f', (float) $layout['award_y']));
-        $this->drawCrosshair($pdf, $centerX, (float) $layout['date_y'], sprintf('Date Y=%.1f', (float) $layout['date_y']));
+        if (!empty($layout['show_award'])) {
+            $this->drawCrosshair($pdf, $centerX, (float) $layout['award_y'], sprintf('Award Y=%.1f', (float) $layout['award_y']));
+        }
+        if (!empty($layout['show_date'])) {
+            $this->drawCrosshair($pdf, $centerX, (float) $layout['date_y'], sprintf('Date Y=%.1f', (float) $layout['date_y']));
+        }
         $this->drawCrosshair(
             $pdf,
             (float) $layout['code_x'],
@@ -455,6 +658,8 @@ final class CertificateBuilder
      * @param array<string, mixed> $overrides
      * @return array{
      *     debug_grid: bool,
+     *     show_award: bool,
+     *     show_date: bool,
      *     font_family: string,
      *     name_y: float,
      *     name_font_size: float,
@@ -519,6 +724,14 @@ final class CertificateBuilder
             }
         }
 
+        if (array_key_exists('show_award', $overrides)) {
+            $merged['show_award'] = $this->parseBool($overrides['show_award'], (bool) ($merged['show_award'] ?? false));
+        }
+
+        if (array_key_exists('show_date', $overrides)) {
+            $merged['show_date'] = $this->parseBool($overrides['show_date'], (bool) ($merged['show_date'] ?? false));
+        }
+
         if (array_key_exists('debug_grid', $overrides)) {
             $merged['debug_grid'] = $this->parseBool($overrides['debug_grid'], (bool) $merged['debug_grid']);
         } elseif (array_key_exists('grid', $overrides)) {
@@ -531,6 +744,8 @@ final class CertificateBuilder
 
         /** @var array{
          *     debug_grid: bool,
+         *     show_award: bool,
+         *     show_date: bool,
          *     font_family: string,
          *     name_y: float,
          *     name_font_size: float,

@@ -88,11 +88,40 @@ final class ConfigTest extends TestCase
         self::assertSame([7, 8, 9], $config->getRgb('COLOR_MISSING', [7, 8, 9]));
     }
 
-    public function testPdfLayoutReturnsExpectedKeysAndTypes(): void
+    public function testPdfLayoutDefaultsMatchCalibratedSacTemplate(): void
+    {
+        $config = Config::fromArray([], dirname(__DIR__));
+        $layout = $config->pdfLayout();
+
+        self::assertFalse($layout['debug_grid']);
+        self::assertFalse($layout['show_award']);
+        self::assertFalse($layout['show_date']);
+        self::assertSame('Times', $layout['font_family']);
+        self::assertSame(90.0, $layout['name_y']);
+        self::assertSame(28.0, $layout['name_font_size']);
+        self::assertSame([11, 46, 89], $layout['name_color']);
+        self::assertSame(126.0, $layout['award_y']);
+        self::assertSame(16.0, $layout['award_font_size']);
+        self::assertSame([30, 58, 138], $layout['award_color']);
+        self::assertSame(146.0, $layout['date_y']);
+        self::assertSame(12.0, $layout['date_font_size']);
+        self::assertSame([71, 85, 105], $layout['date_color']);
+        self::assertSame(214.0, $layout['code_x']);
+        self::assertSame(201.0, $layout['code_y']);
+        self::assertSame(8.5, $layout['code_font_size']);
+        self::assertSame([71, 85, 105], $layout['code_color']);
+        self::assertSame(239.0, $layout['qr_x']);
+        self::assertSame(172.0, $layout['qr_y']);
+        self::assertSame(26.0, $layout['qr_size']);
+    }
+
+    public function testPdfLayoutRespectsCustomEnvOverridesIncludingShowAwardAndShowDate(): void
     {
         $config = Config::fromArray([
             'PDF_DEBUG_GRID' => 'true',
-            'PDF_FONT_FAMILY' => 'Times',
+            'PDF_SHOW_AWARD' => 'true',
+            'PDF_SHOW_DATE' => 'true',
+            'PDF_FONT_FAMILY' => 'Helvetica',
             'PDF_NAME_Y' => '101.5',
             'PDF_NAME_FONT_SIZE' => '30',
             'PDF_NAME_COLOR' => '10,20,30',
@@ -114,7 +143,9 @@ final class ConfigTest extends TestCase
         $layout = $config->pdfLayout();
 
         self::assertTrue($layout['debug_grid']);
-        self::assertSame('Times', $layout['font_family']);
+        self::assertTrue($layout['show_award']);
+        self::assertTrue($layout['show_date']);
+        self::assertSame('Helvetica', $layout['font_family']);
         self::assertSame(101.5, $layout['name_y']);
         self::assertSame(30.0, $layout['name_font_size']);
         self::assertSame([10, 20, 30], $layout['name_color']);

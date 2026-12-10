@@ -7,6 +7,8 @@ namespace Tests;
 use App\CertificateBuilder;
 use App\Config;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
+use setasign\Fpdi\Fpdi;
 
 final class CertificateBuilderTest extends TestCase
 {
@@ -23,22 +25,24 @@ final class CertificateBuilderTest extends TestCase
             'APP_URL' => 'https://certs.sac.edu.ph',
             'PDF_TEMPLATE_PATH' => 'templates/certificate_base.pdf',
             'PDF_DEBUG_GRID' => 'false',
-            'PDF_FONT_FAMILY' => 'Helvetica',
-            'PDF_NAME_Y' => '98',
+            'PDF_SHOW_AWARD' => 'false',
+            'PDF_SHOW_DATE' => 'false',
+            'PDF_FONT_FAMILY' => 'Times',
+            'PDF_NAME_Y' => '90',
             'PDF_NAME_FONT_SIZE' => '28',
-            'PDF_NAME_COLOR' => '15,23,42',
+            'PDF_NAME_COLOR' => '11,46,89',
             'PDF_AWARD_Y' => '126',
             'PDF_AWARD_FONT_SIZE' => '16',
             'PDF_AWARD_COLOR' => '30,58,138',
             'PDF_DATE_Y' => '146',
             'PDF_DATE_FONT_SIZE' => '12',
             'PDF_DATE_COLOR' => '71,85,105',
-            'PDF_CODE_X' => '20',
-            'PDF_CODE_Y' => '188',
-            'PDF_CODE_FONT_SIZE' => '9',
-            'PDF_CODE_COLOR' => '100,116,139',
-            'PDF_QR_X' => '252',
-            'PDF_QR_Y' => '160',
+            'PDF_CODE_X' => '214',
+            'PDF_CODE_Y' => '201',
+            'PDF_CODE_FONT_SIZE' => '8.5',
+            'PDF_CODE_COLOR' => '71,85,105',
+            'PDF_QR_X' => '239',
+            'PDF_QR_Y' => '172',
             'PDF_QR_SIZE' => '26',
         ], dirname(__DIR__));
     }
@@ -52,6 +56,23 @@ final class CertificateBuilderTest extends TestCase
         }
         $this->createdFiles = [];
         parent::tearDown();
+    }
+
+    public function testMasterTemplateIsValidUsLetterLandscapePdf(): void
+    {
+        $templatePath = $this->config->templatePath();
+        self::assertFileExists($templatePath);
+
+        $fpdi = new Fpdi();
+        $pageCount = $fpdi->setSourceFile($templatePath);
+        self::assertGreaterThanOrEqual(1, $pageCount);
+
+        $tplId = $fpdi->importPage(1);
+        $size = $fpdi->getTemplateSize($tplId);
+        self::assertIsArray($size);
+        self::assertSame('L', $size['orientation']);
+        self::assertEqualsWithDelta(279.4, (float) $size['width'], 0.5);
+        self::assertEqualsWithDelta(215.9, (float) $size['height'], 0.5);
     }
 
     public function testEncodePdfTextPreservesFilipinoEnyeInWindows1252(): void
@@ -74,34 +95,56 @@ final class CertificateBuilderTest extends TestCase
         );
     }
 
-    public function testRenderPdfBytesProducesValidPdfWithQrWithoutGd(): void
+    public function testRenderPdfBytesSupportsPrePrintedAndFullOverlayModesWithoutGd(): void
     {
         $builder = new CertificateBuilder($this->config);
-
-        $bytes = $builder->renderPdfBytes([
+        $recipient = [
             'full_name' => 'Ma. Peñalosa Niño-Dela Cruz',
-            'award_title' => 'Certificate of Academic Excellence in Information Technology',
-            'event_date' => '2026-12-10',
+            'award_title' => 'Career Ready: Creating Resumes and Application Letters.',
+            'event_date' => '2026-08-28',
             'certificate_code' => 'SAC-2026-TEST0001',
-        ]);
+        ];
 
-        self::assertStringStartsWith('%PDF-', $bytes);
-        self::assertStringContainsString('%%EOF', $bytes);
-        self::assertGreaterThan(2000, strlen($bytes));
+        // Default pre-printed mode (show_award=false, show_date=false)
+        $prePrintedBytes = $builder->renderPdfBytes($recipient);
+        self::assertStringStartsWith('%PDF-', $prePrintedBytes);
+        self::assertStringContainsString('%%EOF', $prePrintedBytes);
+        self::assertGreaterThan(2000, strlen($prePrintedBytes));
+
+        // Full overlay mode (show_award=true, show_date=true)
+        $fullOverlayBytes = $builder->renderPdfBytes($recipient, [
+            'show_award' => true,
+            'show_date' => true,
+        ]);
+        self::assertStringStartsWith('%PDF-', $fullOverlayBytes);
+        self::assertStringContainsString('%%EOF', $fullOverlayBytes);
+        self::assertNotSame($prePrintedBytes, $fullOverlayBytes);
+        self::assertGreaterThan(strlen($prePrintedBytes), strlen($fullOverlayBytes));
     }
 
-    public function testBuildCalibrationSampleProducesValidPdfWithDebugGrid(): void
+    public function testBuildCalibrationSampleProducesValidPdfWithDebugGridAndOverlayToggles(): void
     {
         $builder = new CertificateBuilder($this->config);
 
         $sampleWithGrid = $builder->buildCalibrationSample([
-            'name_y' => 100.0,
-            'qr_x' => 250.0,
+            'name_y' => 90.0,
+            'qr_x' => 239.0,
+            'show_award' => false,
+            'show_date' => false,
+            'grid' => true,
+        ]);
+        $sampleWithGridAndOverlays = $builder->buildCalibrationSample([
+            'name_y' => 90.0,
+            'qr_x' => 239.0,
+            'show_award' => true,
+            'show_date' => true,
             'grid' => true,
         ]);
         $sampleWithoutGrid = $builder->buildCalibrationSample([
-            'name_y' => 100.0,
-            'qr_x' => 250.0,
+            'name_y' => 90.0,
+            'qr_x' => 239.0,
+            'show_award' => false,
+            'show_date' => false,
             'grid' => false,
         ]);
 
@@ -110,6 +153,7 @@ final class CertificateBuilderTest extends TestCase
         self::assertGreaterThan(2500, strlen($sampleWithGrid));
         self::assertStringStartsWith('%PDF-', $sampleWithoutGrid);
         self::assertGreaterThan(strlen($sampleWithoutGrid), strlen($sampleWithGrid));
+        self::assertNotSame($sampleWithGrid, $sampleWithGridAndOverlays);
     }
 
     public function testGenerateForRecipientWritesAndReusesCachedFile(): void
@@ -119,8 +163,8 @@ final class CertificateBuilderTest extends TestCase
 
         $recipient = [
             'full_name' => 'José Peñalosa',
-            'award_title' => 'Dean Lister Award',
-            'event_date' => '2026-12-10',
+            'award_title' => 'Career Ready: Creating Resumes and Application Letters.',
+            'event_date' => '2026-08-28',
             'certificate_code' => $code,
         ];
 
@@ -152,5 +196,42 @@ final class CertificateBuilderTest extends TestCase
         self::assertNotSame($sentinel, $regeneratedBytes);
         self::assertStringStartsWith('%PDF-', $regeneratedBytes);
         self::assertStringContainsString('%%EOF', $regeneratedBytes);
+    }
+
+    public function testNormalizePdfForFpdiAcceptsValidTemplateAndRejectsInvalidFiles(): void
+    {
+        $builder = new CertificateBuilder($this->config);
+        $templatePath = $this->config->templatePath();
+
+        self::assertSame($templatePath, $builder->normalizePdfForFpdi($templatePath));
+
+        $fakePdf = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'sac_bad_tpl_' . bin2hex(random_bytes(4)) . '.pdf';
+        file_put_contents($fakePdf, 'Plain text, not a PDF');
+        $this->createdFiles[] = $fakePdf;
+
+        $this->expectException(RuntimeException::class);
+        $builder->normalizePdfForFpdi($fakePdf);
+    }
+
+    public function testRenderForCustomTemplateStampsNameWithOptionalVerificationFooter(): void
+    {
+        $builder = new CertificateBuilder($this->config);
+        $templatePath = $this->config->templatePath();
+        $recipient = [
+            'full_name' => 'Jhon Estrabo',
+            'award_title' => 'Career Ready: Creating Resumes and Application Letters.',
+            'event_date' => '2026-08-28',
+            'certificate_code' => 'SAC-2026-PREVIEW',
+        ];
+
+        $withoutFooter = $builder->renderForCustomTemplate($templatePath, $recipient, ['name_y' => 90.0], false);
+        $withFooter = $builder->renderForCustomTemplate($templatePath, $recipient, ['name_y' => 90.0], true);
+
+        self::assertStringStartsWith('%PDF-', $withoutFooter);
+        self::assertStringContainsString('%%EOF', $withoutFooter);
+        self::assertStringStartsWith('%PDF-', $withFooter);
+        self::assertStringContainsString('%%EOF', $withFooter);
+        self::assertNotSame($withoutFooter, $withFooter);
+        self::assertGreaterThan(strlen($withoutFooter), strlen($withFooter));
     }
 }

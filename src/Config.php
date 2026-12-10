@@ -208,6 +208,8 @@ final class Config
     /**
      * @return array{
      *     debug_grid: bool,
+     *     show_award: bool,
+     *     show_date: bool,
      *     font_family: string,
      *     name_y: float,
      *     name_font_size: float,
@@ -231,22 +233,24 @@ final class Config
     {
         return [
             'debug_grid' => $this->getBool('PDF_DEBUG_GRID', false),
-            'font_family' => $this->getString('PDF_FONT_FAMILY', 'Helvetica'),
-            'name_y' => $this->getFloat('PDF_NAME_Y', 98.0),
+            'show_award' => $this->getBool('PDF_SHOW_AWARD', false),
+            'show_date' => $this->getBool('PDF_SHOW_DATE', false),
+            'font_family' => $this->getString('PDF_FONT_FAMILY', 'Times'),
+            'name_y' => $this->getFloat('PDF_NAME_Y', 90.0),
             'name_font_size' => $this->getFloat('PDF_NAME_FONT_SIZE', 28.0),
-            'name_color' => $this->getRgb('PDF_NAME_COLOR', [15, 23, 42]),
+            'name_color' => $this->getRgb('PDF_NAME_COLOR', [11, 46, 89]),
             'award_y' => $this->getFloat('PDF_AWARD_Y', 126.0),
             'award_font_size' => $this->getFloat('PDF_AWARD_FONT_SIZE', 16.0),
             'award_color' => $this->getRgb('PDF_AWARD_COLOR', [30, 58, 138]),
             'date_y' => $this->getFloat('PDF_DATE_Y', 146.0),
             'date_font_size' => $this->getFloat('PDF_DATE_FONT_SIZE', 12.0),
             'date_color' => $this->getRgb('PDF_DATE_COLOR', [71, 85, 105]),
-            'code_x' => $this->getFloat('PDF_CODE_X', 20.0),
-            'code_y' => $this->getFloat('PDF_CODE_Y', 188.0),
-            'code_font_size' => $this->getFloat('PDF_CODE_FONT_SIZE', 9.0),
-            'code_color' => $this->getRgb('PDF_CODE_COLOR', [100, 116, 139]),
-            'qr_x' => $this->getFloat('PDF_QR_X', 252.0),
-            'qr_y' => $this->getFloat('PDF_QR_Y', 160.0),
+            'code_x' => $this->getFloat('PDF_CODE_X', 214.0),
+            'code_y' => $this->getFloat('PDF_CODE_Y', 201.0),
+            'code_font_size' => $this->getFloat('PDF_CODE_FONT_SIZE', 8.5),
+            'code_color' => $this->getRgb('PDF_CODE_COLOR', [71, 85, 105]),
+            'qr_x' => $this->getFloat('PDF_QR_X', 239.0),
+            'qr_y' => $this->getFloat('PDF_QR_Y', 172.0),
             'qr_size' => $this->getFloat('PDF_QR_SIZE', 26.0),
         ];
     }

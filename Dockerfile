@@ -6,6 +6,7 @@ RUN set -eux; \
     apt-get install -y --no-install-recommends \
         curl \
         git \
+        qpdf \
         unzip \
         libfreetype6-dev \
         libjpeg62-turbo-dev \
@@ -30,8 +31,9 @@ RUN { \
         echo 'display_startup_errors = Off'; \
         echo 'log_errors = On'; \
         echo 'error_log = /proc/self/fd/2'; \
-        echo 'upload_max_filesize = 8M'; \
-        echo 'post_max_size = 10M'; \
+        echo 'upload_max_filesize = 25M'; \
+        echo 'post_max_size = 50M'; \
+        echo 'max_execution_time = 120'; \
         echo 'memory_limit = 256M'; \
     } > /usr/local/etc/php/conf.d/sak-production.ini
 
@@ -50,7 +52,7 @@ RUN composer install --no-dev --no-interaction --prefer-dist --no-autoloader --n
 # Copy application source and generate optimized production autoloader
 COPY . .
 RUN composer dump-autoload --no-dev --optimize --no-interaction \
-    && mkdir -p /var/www/html/storage/generated \
+    && mkdir -p /var/www/html/storage/generated/uploads \
     && chown -R www-data:www-data /var/www/html/storage \
     && chmod -R 0775 /var/www/html/storage
 

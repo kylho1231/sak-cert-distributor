@@ -5,23 +5,24 @@ This directory stores the blank master PDF background used by `App\CertificateBu
 ## Default Template
 
 - **Filename:** `certificate_base.pdf` (configured via `PDF_TEMPLATE_PATH` in `.env`)
-- **Dimensions:** A4 Landscape (`297mm × 210mm`)
-- **Reserved dynamic zones (default `.env` coordinates):**
-  - **Recipient Full Name:** Centered horizontally at `Y = 98mm` (`28pt`, auto-scaled down if wider than 85% of page width)
-  - **Award / Event Title:** Centered horizontally at `Y = 126mm` (`16pt`)
-  - **Event / Issue Date:** Centered horizontally at `Y = 146mm` (`12pt`)
-  - **Certificate Verification Code:** Bottom-left at `X = 20mm`, `Y = 188mm` (`9pt`)
-  - **Verification QR Code:** Bottom-right at `X = 252mm`, `Y = 160mm` (`26mm × 26mm`)
+- **Design:** Official St. Anthony's College (SAC) Information Technology Department ITE Seminar Certificate of Participation (*"Career Ready: Creating Resumes and Application Letters."*, August 28, 2026)
+- **Dimensions:** US Letter Landscape (`279.4mm × 215.9mm`, PDF 1.4)
+- **Calibrated overlay zones (default `.env` coordinates):**
+  - **Pre-Printed Fields:** Seminar title and issue date are already printed on the template, so `PDF_SHOW_AWARD=false` and `PDF_SHOW_DATE=false` by default (toggle to `true` when switching to a blank template).
+  - **Recipient Full Name:** Centered horizontally at `Y = 90mm` (`Times`, `28pt`, RGB `11,46,89`, seated cleanly above the pre-printed underline at `Y = 105.2mm`; auto-scaled down if wider than 85% of page width).
+  - **Verification QR Code:** Clean bottom-right corner at `X = 239mm`, `Y = 172mm` (`26mm × 26mm`).
+  - **Certificate Verification Code:** Bottom-right beneath QR at `X = 214mm`, `Y = 201mm` (`8.5pt`, RGB `71,85,105`).
+  - **Optional Blank-Template Overlays:** Award Title (`Y = 126mm`, `16pt`, RGB `30,58,138`) and Event Date (`Y = 146mm`, `12pt`, RGB `71,85,105`) apply whenever `PDF_SHOW_AWARD=true` / `PDF_SHOW_DATE=true`.
 
 ## Replacing `certificate_base.pdf` with a Custom Design
 
-You can design your institutional certificate artwork in **Canva**, **Adobe Illustrator**, **Figma**, **Affinity Designer**, or **InDesign**, leaving blank whitespace where the recipient's name, award title, date, certificate code, and QR code will be stamped.
+You can design your institutional certificate artwork in **Canva**, **Adobe Illustrator**, **Figma**, **Affinity Designer**, or **InDesign**, leaving blank whitespace where the recipient's name (and optionally award title/date), certificate code, and QR code will be stamped.
 
 ### Export Requirements (Important for FPDI Free Parser)
 
 The open-source `setasign/fpdi` PDF parser supports **PDF 1.4 and uncompressed cross-reference tables**. PDFs saved as PDF 1.5+ with compressed object streams (common in modern Canva/Illustrator exports) will throw an FPDI parser error unless flattened or converted to PDF 1.4.
 
-1. **Page size:** Export as **A4 Landscape (297mm × 210mm)** (or A4 Portrait — `CertificateBuilder` automatically reads the page dimensions and orientation, then you calibrate coordinates).
+1. **Page size:** Export as **US Letter Landscape (279.4mm × 215.9mm)** or **A4 Landscape (297mm × 210mm)** — `CertificateBuilder` automatically detects the page dimensions and orientation, then you calibrate coordinates.
 2. **Adobe Illustrator / InDesign:** Choose **PDF/X-1a:2001** or **Acrobat 5 (PDF 1.4)** compatibility when exporting.
 3. **Canva / Figma:** Export as *PDF Print*, then convert to PDF 1.4 using Ghostscript or `qpdf`:
    ```bash

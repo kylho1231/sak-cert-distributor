@@ -7,12 +7,14 @@
 # Composer dependencies
 /vendor/
 
-# Generated certificates & SQLite database files (keep .gitkeep & .htaccess tracked)
+# Generated certificates, temporary PDF uploads & SQLite database files (keep .gitkeep & .htaccess tracked)
 /storage/generated/*.pdf
+/storage/generated/uploads/*
 /storage/*.sqlite
 /storage/*.sqlite-shm
 /storage/*.sqlite-wal
 !storage/generated/.gitkeep
+!storage/generated/uploads/.gitkeep
 
 # Testing & logs
 /.phpunit.cache/

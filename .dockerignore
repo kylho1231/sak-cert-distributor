@@ -9,6 +9,7 @@ tests
 .phpunit.cache
 phpunit.xml
 storage/generated/*.pdf
+storage/generated/uploads/*.pdf
 storage/*.sqlite*
 *.log
 .DS_Store

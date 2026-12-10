@@ -957,8 +957,8 @@ $pageTitle = 'Admin Dashboard — ' . $appName;
             els.btnDownloadSampleCsv.addEventListener('click', () => {
                 const sample = [
                     'student_id,full_name,email,award_title,event_date',
-                    '2026-0001,"Ma. Peñalosa Niño-Dela Cruz",ma.penalosa@' + ALLOWED_DOMAIN + ',"Certificate of Academic Excellence",2026-05-15',
-                    '2026-0002,"Jose Protacio Rizal",jose.rizal@' + ALLOWED_DOMAIN + ',"Dean\'s Lister Recognition",2026-05-15'
+                    '2026-0001,"Ma. Peñalosa Niño-Dela Cruz",ma.penalosa@' + ALLOWED_DOMAIN + ',"Career Ready: Creating Resumes and Application Letters.",2026-08-28',
+                    '2026-0002,"Jhon Estrabo",estrabojhon@' + ALLOWED_DOMAIN + ',"Career Ready: Creating Resumes and Application Letters.",2026-08-28'
                 ].join('\r\n');
                 const blob = new Blob(['\uFEFF' + sample], { type: 'text/csv;charset=utf-8;' });
                 const url = URL.createObjectURL(blob);

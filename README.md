@@ -3,16 +3,22 @@
 [![CI](https://github.com/kylho1231/sak-cert-distributor/actions/workflows/ci.yml/badge.svg)](https://github.com/kylho1231/sak-cert-distributor/actions/workflows/ci.yml)
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/kylho1231/sak-cert-distributor)
 
-A production-ready PHP 8.2+ web application for issuing, distributing, and publicly verifying institutional academic certificates restricted exclusively to `@sac.edu.ph` recipients.
+A production-ready PHP 8.2+ web application built with Composer, PHPMailer, and FPDI for directly uploading and bulk-sending St. Anthony's College (SAC) **Career Ready Seminar** certificates to 60+ classmates via Gmail or `@sac.edu.ph`, alongside optional public QR verification and admin roster tools.
 
-## Key Capabilities
+## Direct Career Ready Seminar Certificate Sender (`/`)
 
-- **Strict Institutional Domain Lock (`@sac.edu.ph`):** Enforced across CSV roster imports, student OTP requests, OTP verifications, and frontend validation. External domains (e.g., `@gmail.com`, `@yahoo.com`, subdomains) are rejected.
-- **Student Self-Service Claim Portal (`/index.php`):** 3-step OTP verification workflow with rate limiting (3 requests / 15 min), hashed 6-digit OTPs (10 min expiry, max 5 attempts), HMAC-SHA256 signed temporary download tokens, and optional emailed PDF copy.
-- **Public Authenticity & QR Verification (`/verify.php`):** Every certificate embeds a scannable QR code pointing to `/verify.php?code=...` showing live `VALID`, `REVOKED`, or `NOT FOUND` status.
-- **Dynamic PDF Stamping (`setasign/fpdi` + `setasign/fpdf` + `endroid/qr-code`):** Overlays recipient full name (with auto-scaling and `Ñ`/`ñ` Windows-1252 transliteration), award title, formatted date, certificate code, and crisp vector/raster QR codes onto `templates/certificate_base.pdf`, cached privately in `storage/generated/`.
-- **Admin Bulk Dispatcher & Roster Dashboard (`/admin/dashboard.php`):** CSV batch import with row-level error reporting, chunked AJAX bulk email dispatch (timeout-safe), live roster filtering/search, PDF preview, single resend, certificate revocation/restoration, and audit log feed.
-- **Visual Coordinate Calibrator (`/admin/calibrate.php`):** Interactive split-screen PDF previewer with a 10mm ruler grid and one-click `.env` snippet export.
+Open the home page (`/`) with **zero login required**:
+
+1. **Certificate PDF & Mode:** Use the pre-loaded official St. Anthony's College *"Career Ready: Creating Resumes and Application Letters."* US Letter Landscape PDF (stamping each classmate's name automatically), upload your own custom blank PDF (automatically normalized via `qpdf` when needed for PDF 1.5+/Canva exports), or choose **Direct Attach Mode** to attach any finished PDF as-is with zero modification. Preview the rendered PDF live before sending.
+2. **Classmate Recipients (60+ Ready):** Paste `Full Name, email@gmail.com` or `email@gmail.com` lines (accepts Gmail, `@sac.edu.ph`, and all valid emails) or load from a CSV file with live validation and duplicate filtering.
+3. **Thank-You Message:** Customize the email subject and thank-you body.
+4. **PHPMailer SMTP & Batched Dispatch:** Test your Gmail + Google App Password (or `.env` SMTP defaults) and dispatch all classmates in safe batches of 5 with live progress, Stop, and Retry Failed controls.
+
+## Additional Platform Capabilities
+
+- **Public Authenticity & QR Verification (`/verify.php`):** Verifies issued certificate codes (`VALID`, `REVOKED`, or `NOT FOUND`) when QR codes are enabled.
+- **Admin Roster & Coordinate Tools (`/admin/login.php`, `/admin/dashboard.php`, `/admin/calibrate.php`):** Optional bcrypt-authenticated admin dashboard for `@sac.edu.ph` roster CSV management, audit logging, and interactive 10mm PDF coordinate calibration.
+- **Dynamic PDF Stamping (`setasign/fpdi` + `setasign/fpdf` + `endroid/qr-code` + `qpdf`):** Overlays recipient full names (with auto-scaling and `Ñ`/`ñ` Windows-1252 transliteration), optional award/date/QR elements, and automatic PDF 1.5+ normalization.
 
 ---
 
@@ -65,7 +71,7 @@ sak-cert-distributor/
 ├── templates/
 │   ├── .htaccess               # Blocks all direct HTTP access
 │   ├── README.md               # Custom template export & calibration guide
-│   └── certificate_base.pdf    # Blank A4 Landscape master certificate PDF
+│   └── certificate_base.pdf    # Official SAC ITE Seminar template (US Letter Landscape)
 └── tests/                      # PHPUnit unit & integration tests
 ```
 
@@ -290,9 +296,9 @@ Upload rosters from `/admin/dashboard.php`. Files must be UTF-8 `.csv` (up to 5 
 
 ```csv
 student_id,full_name,email,award_title,event_date
-2026-00101,Ma. Peñalosa Niño-Dela Cruz,ma.nino@sac.edu.ph,Dean's List — Academic Excellence,2026-12-10
-2026-00102,Juan Carlos Mendoza,juan.mendoza@sac.edu.ph,Outstanding Leadership Award,2026-12-10
-2026-00103,Sofia Andrea Villanueva,sofia.villanueva@sac.edu.ph,Certificate of Participation — ITE Summit,2026-12-10
+2026-00101,Ma. Peñalosa Niño-Dela Cruz,ma.nino@sac.edu.ph,"Career Ready: Creating Resumes and Application Letters.",2026-08-28
+2026-00102,Juan Carlos Mendoza,juan.mendoza@sac.edu.ph,"Career Ready: Creating Resumes and Application Letters.",2026-08-28
+2026-00103,Sofia Andrea Villanueva,sofia.villanueva@sac.edu.ph,"Career Ready: Creating Resumes and Application Letters.",2026-08-28
 ```
 
 - **Upsert behavior:** Existing `@sac.edu.ph` emails update `student_id`, `full_name`, `award_title`, and `event_date` while preserving their existing `certificate_code` and `status`. New emails receive a unique `certificate_code` and `status = 'pending'`.
@@ -302,13 +308,14 @@ student_id,full_name,email,award_title,event_date
 
 ## Coordinate Calibration Guide (`/admin/calibrate.php`)
 
-1. Place your blank A4 Landscape master template at `templates/certificate_base.pdf` (see [templates/README.md](templates/README.md) for PDF 1.4 export instructions).
+1. The repository ships pre-calibrated for the official St. Anthony's College ITE Seminar template (`templates/certificate_base.pdf`, US Letter Landscape `279.4 × 215.9 mm`, with `PDF_SHOW_AWARD=false` and `PDF_SHOW_DATE=false` because the seminar title and August 28, 2026 date are pre-printed). To use a custom artwork, replace `templates/certificate_base.pdf` (see [templates/README.md](templates/README.md) for PDF 1.4 export instructions).
 2. Log in to `/admin/login.php` and navigate to **Coordinate Calibrator** (`/admin/calibrate.php`).
 3. Keep the **10mm Debug Grid** toggled **ON** to inspect exact millimeter X/Y coordinates and alignment crosshairs on the live embedded PDF.
 4. Test long names and Filipino characters (default sample: `Ma. Peñalosa Niño-Dela Cruz`) and tune:
+   - `PDF_SHOW_AWARD`, `PDF_SHOW_DATE`, `PDF_FONT_FAMILY`
    - `PDF_NAME_Y`, `PDF_NAME_FONT_SIZE`, `PDF_NAME_COLOR`
-   - `PDF_AWARD_Y`, `PDF_AWARD_FONT_SIZE`, `PDF_AWARD_COLOR`
-   - `PDF_DATE_Y`, `PDF_DATE_FONT_SIZE`, `PDF_DATE_COLOR`
+   - `PDF_AWARD_Y`, `PDF_AWARD_FONT_SIZE`, `PDF_AWARD_COLOR` (when `PDF_SHOW_AWARD=true`)
+   - `PDF_DATE_Y`, `PDF_DATE_FONT_SIZE`, `PDF_DATE_COLOR` (when `PDF_SHOW_DATE=true`)
    - `PDF_CODE_X`, `PDF_CODE_Y`, `PDF_CODE_FONT_SIZE`, `PDF_CODE_COLOR`
    - `PDF_QR_X`, `PDF_QR_Y`, `PDF_QR_SIZE`
 5. Click **Copy `.env` Calibration Snippet**, paste it into `.env`, set `PDF_DEBUG_GRID=false`, and delete cached PDFs in `storage/generated/` if you want previously generated files to pick up the new layout.

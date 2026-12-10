@@ -137,6 +137,24 @@ if (isset($_GET['render']) && $_GET['render'] === 'pdf') {
     }
     $overrides['grid'] = $gridEnabled;
 
+    if (isset($_GET['show_award']) && is_scalar($_GET['show_award'])) {
+        $awardRaw = strtolower(trim((string) $_GET['show_award']));
+        if (in_array($awardRaw, ['1', 'true', 'on', 'yes'], true)) {
+            $overrides['show_award'] = true;
+        } elseif (in_array($awardRaw, ['0', 'false', 'off', 'no'], true)) {
+            $overrides['show_award'] = false;
+        }
+    }
+
+    if (isset($_GET['show_date']) && is_scalar($_GET['show_date'])) {
+        $dateRaw = strtolower(trim((string) $_GET['show_date']));
+        if (in_array($dateRaw, ['1', 'true', 'on', 'yes'], true)) {
+            $overrides['show_date'] = true;
+        } elseif (in_array($dateRaw, ['0', 'false', 'off', 'no'], true)) {
+            $overrides['show_date'] = false;
+        }
+    }
+
     try {
         $builder = new CertificateBuilder($config);
         $pdfBytes = $builder->buildCalibrationSample($overrides);
@@ -193,6 +211,8 @@ $rgbToCsv = static function (array $rgb): string {
 };
 
 $defaults = [
+    'show_award'      => (bool) ($layout['show_award'] ?? false),
+    'show_date'       => (bool) ($layout['show_date'] ?? false),
     'font_family'     => (string) $layout['font_family'],
     'name_y'          => (float) $layout['name_y'],
     'name_font_size'  => (float) $layout['name_font_size'],
@@ -215,13 +235,15 @@ $defaults = [
     'qr_y'            => (float) $layout['qr_y'],
     'qr_size'         => (float) $layout['qr_size'],
     'sample_name'     => 'Ma. Peñalosa Niño-Dela Cruz',
-    'sample_award'    => 'Certificate of Academic Excellence',
-    'sample_date'     => (new DateTimeImmutable('now'))->format('Y-m-d'),
+    'sample_award'    => 'Career Ready: Creating Resumes and Application Letters.',
+    'sample_date'     => '2026-08-28',
     'grid'            => true,
 ];
 
 $initialQuery = http_build_query([
     'render'          => 'pdf',
+    'show_award'      => $defaults['show_award'] ? '1' : '0',
+    'show_date'       => $defaults['show_date'] ? '1' : '0',
     'font_family'     => $defaults['font_family'],
     'name_y'          => $defaults['name_y'],
     'name_font_size'  => $defaults['name_font_size'],
@@ -490,8 +512,20 @@ $pageTitle = 'Visual Coordinate Calibrator — ' . $appName;
 
                         <!-- Award Title Layout -->
                         <div class="p-5 space-y-3">
-                            <h3 class="text-xs font-bold uppercase tracking-wider text-navy">Award Title (Centered)</h3>
-                            <div class="grid grid-cols-3 gap-2.5">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <h3 class="text-xs font-bold uppercase tracking-wider text-navy">Award Title (Centered)</h3>
+                                <label for="toggle_show_award" class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer select-none">
+                                    <input
+                                        id="toggle_show_award"
+                                        name="show_award"
+                                        type="checkbox"
+                                        <?= $defaults['show_award'] ? 'checked' : '' ?>
+                                        class="h-4 w-4 rounded border-slate-300 text-navy cursor-pointer focus:ring-2 focus:ring-navy"
+                                    >
+                                    <span>Stamp Award Title Overlay</span>
+                                </label>
+                            </div>
+                            <div id="award-controls-grid" class="grid grid-cols-3 gap-2.5 transition-opacity duration-200 <?= $defaults['show_award'] ? '' : 'opacity-60' ?>">
                                 <div>
                                     <label for="award_y" class="block text-xs font-medium text-slate-700 mb-1">Y (mm)</label>
                                     <input id="award_y" name="award_y" type="number" step="0.5" min="0" max="400" value="<?= Validator::escape((string) $defaults['award_y']) ?>" class="w-full min-h-[40px] px-2.5 py-1.5 rounded-lg border border-slate-300 font-mono text-xs text-slate-900 focus:outline-none focus:border-navy focus:ring-2 focus:ring-navy/25">
@@ -512,8 +546,20 @@ $pageTitle = 'Visual Coordinate Calibrator — ' . $appName;
 
                         <!-- Issue Date Layout -->
                         <div class="p-5 space-y-3">
-                            <h3 class="text-xs font-bold uppercase tracking-wider text-navy">Issue / Event Date (Centered)</h3>
-                            <div class="grid grid-cols-3 gap-2.5">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <h3 class="text-xs font-bold uppercase tracking-wider text-navy">Issue / Event Date (Centered)</h3>
+                                <label for="toggle_show_date" class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer select-none">
+                                    <input
+                                        id="toggle_show_date"
+                                        name="show_date"
+                                        type="checkbox"
+                                        <?= $defaults['show_date'] ? 'checked' : '' ?>
+                                        class="h-4 w-4 rounded border-slate-300 text-navy cursor-pointer focus:ring-2 focus:ring-navy"
+                                    >
+                                    <span>Stamp Issue Date Overlay</span>
+                                </label>
+                            </div>
+                            <div id="date-controls-grid" class="grid grid-cols-3 gap-2.5 transition-opacity duration-200 <?= $defaults['show_date'] ? '' : 'opacity-60' ?>">
                                 <div>
                                     <label for="date_y" class="block text-xs font-medium text-slate-700 mb-1">Y (mm)</label>
                                     <input id="date_y" name="date_y" type="number" step="0.5" min="0" max="400" value="<?= Validator::escape((string) $defaults['date_y']) ?>" class="w-full min-h-[40px] px-2.5 py-1.5 rounded-lg border border-slate-300 font-mono text-xs text-slate-900 focus:outline-none focus:border-navy focus:ring-2 focus:ring-navy/25">
@@ -689,7 +735,7 @@ $pageTitle = 'Visual Coordinate Calibrator — ' . $appName;
                                 <span>Field Anchor Crosshairs &amp; QR Bounds</span>
                             </span>
                         </div>
-                        <span class="font-mono text-[11px] text-slate-500">A4 Landscape: 297 &times; 210 mm</span>
+                        <span class="font-mono text-[11px] text-slate-500">US Letter Landscape: 279.4 &times; 215.9 mm</span>
                     </div>
                 </section>
             </div>
@@ -709,10 +755,23 @@ $pageTitle = 'Visual Coordinate Calibrator — ' . $appName;
             const copyStatusEl = document.getElementById('copy-status');
             const resetBtn = document.getElementById('btn-reset-defaults');
             const gridToggle = document.getElementById('toggle_grid');
+            const showAwardToggle = document.getElementById('toggle_show_award');
+            const showDateToggle = document.getElementById('toggle_show_date');
+            const awardControlsGrid = document.getElementById('award-controls-grid');
+            const dateControlsGrid = document.getElementById('date-controls-grid');
             const gridStatusPill = document.getElementById('grid-status-pill');
             const previewStatusText = document.getElementById('preview-status-text');
 
             let debounceTimer = null;
+
+            function syncOptionalOverlayStyles() {
+                if (awardControlsGrid) {
+                    awardControlsGrid.classList.toggle('opacity-60', !showAwardToggle.checked);
+                }
+                if (dateControlsGrid) {
+                    dateControlsGrid.classList.toggle('opacity-60', !showDateToggle.checked);
+                }
+            }
 
             function rgbCsvToHex(csv) {
                 const parts = String(csv || '').split(',').map((s) => parseInt(s.trim(), 10));
@@ -735,6 +794,8 @@ $pageTitle = 'Visual Coordinate Calibrator — ' . $appName;
             function getFieldValues() {
                 const val = (id) => document.getElementById(id).value.trim();
                 return {
+                    show_award: showAwardToggle.checked ? '1' : '0',
+                    show_date: showDateToggle.checked ? '1' : '0',
                     font_family: val('font_family') || DEFAULTS.font_family,
                     name_y: val('name_y') || String(DEFAULTS.name_y),
                     name_font_size: val('name_font_size') || String(DEFAULTS.name_font_size),
@@ -762,6 +823,8 @@ $pageTitle = 'Visual Coordinate Calibrator — ' . $appName;
             function updateEnvSnippet(values) {
                 const lines = [
                     'PDF_DEBUG_GRID=false',
+                    'PDF_SHOW_AWARD=' + (values.show_award === '1' ? 'true' : 'false'),
+                    'PDF_SHOW_DATE=' + (values.show_date === '1' ? 'true' : 'false'),
                     'PDF_FONT_FAMILY=' + values.font_family,
                     'PDF_NAME_Y=' + values.name_y,
                     'PDF_NAME_FONT_SIZE=' + values.name_font_size,
@@ -841,6 +904,7 @@ $pageTitle = 'Visual Coordinate Calibrator — ' . $appName;
             });
 
             function scheduleRefresh() {
+                syncOptionalOverlayStyles();
                 updateEnvSnippet(getFieldValues());
                 if (debounceTimer) clearTimeout(debounceTimer);
                 debounceTimer = setTimeout(refreshPreview, 450);
@@ -879,7 +943,10 @@ $pageTitle = 'Visual Coordinate Calibrator — ' . $appName;
                 document.getElementById('sample_name').value = DEFAULTS.sample_name;
                 document.getElementById('sample_award').value = DEFAULTS.sample_award;
                 document.getElementById('sample_date').value = DEFAULTS.sample_date;
+                showAwardToggle.checked = Boolean(DEFAULTS.show_award);
+                showDateToggle.checked = Boolean(DEFAULTS.show_date);
                 gridToggle.checked = true;
+                syncOptionalOverlayStyles();
                 if (debounceTimer) clearTimeout(debounceTimer);
                 refreshPreview();
             });
@@ -912,7 +979,8 @@ $pageTitle = 'Visual Coordinate Calibrator — ' . $appName;
                 }
             });
 
-            // Initialize snippet on load
+            // Initialize snippet & overlay styles on load
+            syncOptionalOverlayStyles();
             updateEnvSnippet(getFieldValues());
         })();
     </script>
