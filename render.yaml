@@ -42,11 +42,11 @@ services:
       - key: SMTP_ENCRYPTION
         value: tls
       - key: SMTP_USERNAME
-        sync: false
+        value: estrabojhon@sac.edu.ph
       - key: SMTP_PASSWORD
         sync: false
       - key: SMTP_FROM_EMAIL
-        value: certificates@sac.edu.ph
+        value: estrabojhon@sac.edu.ph
       - key: SMTP_FROM_NAME
         value: "SAC Registrar & Certificates Office"
       - key: OTP_EXPIRY_MINUTES

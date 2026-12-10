@@ -22,9 +22,9 @@ services:
       SMTP_HOST: "mailpit"
       SMTP_PORT: "1025"
       SMTP_ENCRYPTION: "none"
-      SMTP_USERNAME: ""
+      SMTP_USERNAME: "estrabojhon@sac.edu.ph"
       SMTP_PASSWORD: ""
-      SMTP_FROM_EMAIL: "certificates@sac.edu.ph"
+      SMTP_FROM_EMAIL: "estrabojhon@sac.edu.ph"
       SMTP_FROM_NAME: "SAC Registrar & Certificates Office"
       ADMIN_USERNAME: "admin"
       # Local dev password: ChangeMeNow!2026 (dollar signs escaped as $$ for Docker Compose)

@@ -24,6 +24,10 @@ $defaultSmtpEncryption = strtolower($config->getString('SMTP_ENCRYPTION', 'tls')
 if (!in_array($defaultSmtpEncryption, ['tls', 'ssl', 'none'], true)) {
     $defaultSmtpEncryption = 'tls';
 }
+$defaultSenderEmail = $config->getString('SMTP_FROM_EMAIL', 'estrabojhon@sac.edu.ph');
+if (in_array(strtolower($defaultSenderEmail), ['', 'certificates@sak.edu.ph', 'certificates@sac.edu.ph'], true)) {
+    $defaultSenderEmail = 'estrabojhon@sac.edu.ph';
+}
 
 $serverSmtpConfigured = $config->getString('SMTP_HOST', '') !== ''
     && $config->getString('SMTP_USERNAME', '') !== ''
@@ -537,7 +541,8 @@ Here is your official Certificate of Participation. Thank you for being part of 
                                     id="smtp-username"
                                     type="email"
                                     autocomplete="username"
-                                    placeholder="yourname@gmail.com"
+                                    value="<?= Validator::escape($defaultSenderEmail) ?>"
+                                    placeholder="estrabojhon@sac.edu.ph"
                                     class="w-full min-h-[44px] px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-navy focus:ring-2 focus:ring-navy/25"
                                 >
                             </div>
