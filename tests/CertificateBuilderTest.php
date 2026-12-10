@@ -20,7 +20,7 @@ final class CertificateBuilderTest extends TestCase
         parent::setUp();
 
         $this->config = Config::fromArray([
-            'APP_URL' => 'https://certs.sak.edu.ph',
+            'APP_URL' => 'https://certs.sac.edu.ph',
             'PDF_TEMPLATE_PATH' => 'templates/certificate_base.pdf',
             'PDF_DEBUG_GRID' => 'false',
             'PDF_FONT_FAMILY' => 'Helvetica',
@@ -82,7 +82,7 @@ final class CertificateBuilderTest extends TestCase
             'full_name' => 'Ma. Peñalosa Niño-Dela Cruz',
             'award_title' => 'Certificate of Academic Excellence in Information Technology',
             'event_date' => '2026-12-10',
-            'certificate_code' => 'SAK-2026-TEST0001',
+            'certificate_code' => 'SAC-2026-TEST0001',
         ]);
 
         self::assertStringStartsWith('%PDF-', $bytes);
@@ -115,7 +115,7 @@ final class CertificateBuilderTest extends TestCase
     public function testGenerateForRecipientWritesAndReusesCachedFile(): void
     {
         $builder = new CertificateBuilder($this->config);
-        $code = 'SAK-2026-UNIT' . strtoupper(bin2hex(random_bytes(3)));
+        $code = 'SAC-2026-UNIT' . strtoupper(bin2hex(random_bytes(3)));
 
         $recipient = [
             'full_name' => 'José Peñalosa',

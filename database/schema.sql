@@ -1,5 +1,5 @@
 -- =============================================================================
--- Academic Certificate Distributor & Verification System (@sak.edu.ph)
+-- Academic Certificate Distributor & Verification System (@sac.edu.ph)
 -- Database Schema (MySQL 8.0+ / MariaDB 10.4+, InnoDB, utf8mb4)
 -- =============================================================================
 

@@ -10,7 +10,7 @@ use JsonException;
 
 final class Validator
 {
-    public const ALLOWED_DOMAIN = 'sak.edu.ph';
+    public const ALLOWED_DOMAIN = 'sac.edu.ph';
 
     private const MAX_EMAIL_LENGTH = 254;
     private const CSRF_SESSION_KEY = '_csrf_token';
@@ -128,7 +128,7 @@ final class Validator
 
         $randomHex = strtoupper(bin2hex(random_bytes(4)));
 
-        return sprintf('SAK-%s-%s', $year, $randomHex);
+        return sprintf('SAC-%s-%s', $year, $randomHex);
     }
 
     /**

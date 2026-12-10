@@ -49,7 +49,7 @@ final class OtpServiceTest extends TestCase
 
     public function testIssueOtpGeneratesHashedSixDigitCodeAndDoesNotStorePlaintext(): void
     {
-        $issued = $this->service->issueOtp('Juan.DelaCruz@SAK.EDU.PH');
+        $issued = $this->service->issueOtp('EstraboJhon@SAC.EDU.PH');
 
         self::assertMatchesRegularExpression('/^\d{6}$/', $issued['otp']);
         self::assertSame(10, $issued['expires_in_minutes']);
@@ -57,7 +57,7 @@ final class OtpServiceTest extends TestCase
 
         $row = $this->pdo->query('SELECT * FROM otp_verifications LIMIT 1')->fetch();
         self::assertIsArray($row);
-        self::assertSame('juan.delacruz@sak.edu.ph', $row['email']);
+        self::assertSame('estrabojhon@sac.edu.ph', $row['email']);
         self::assertNotSame($issued['otp'], $row['otp_hash']);
         self::assertTrue(password_verify($issued['otp'], (string) $row['otp_hash']));
         self::assertNull($row['used_at']);
@@ -66,9 +66,9 @@ final class OtpServiceTest extends TestCase
 
     public function testVerifyOtpSucceedsOnceAndPreventsReplay(): void
     {
-        $issued = $this->service->issueOtp('student@sak.edu.ph');
+        $issued = $this->service->issueOtp('student@sac.edu.ph');
 
-        $first = $this->service->verifyOtp('STUDENT@SAK.EDU.PH', $issued['otp']);
+        $first = $this->service->verifyOtp('STUDENT@SAC.EDU.PH', $issued['otp']);
         self::assertTrue($first['valid']);
         self::assertSame('ok', $first['reason']);
 
@@ -77,23 +77,23 @@ final class OtpServiceTest extends TestCase
         self::assertNotSame('', (string) $usedAt);
 
         // Replay must fail
-        $replay = $this->service->verifyOtp('student@sak.edu.ph', $issued['otp']);
+        $replay = $this->service->verifyOtp('student@sac.edu.ph', $issued['otp']);
         self::assertFalse($replay['valid']);
     }
 
     public function testMaxFiveFailedAttemptsInvalidatesOtp(): void
     {
-        $issued = $this->service->issueOtp('attempts@sak.edu.ph');
+        $issued = $this->service->issueOtp('attempts@sac.edu.ph');
         $wrongOtp = $issued['otp'] === '000000' ? '999999' : '000000';
 
         for ($attempt = 1; $attempt <= 4; $attempt++) {
-            $res = $this->service->verifyOtp('attempts@sak.edu.ph', $wrongOtp);
+            $res = $this->service->verifyOtp('attempts@sac.edu.ph', $wrongOtp);
             self::assertFalse($res['valid']);
             self::assertSame(5 - $attempt, $res['remaining_attempts']);
         }
 
         // 5th failed attempt invalidates OTP
-        $fifth = $this->service->verifyOtp('attempts@sak.edu.ph', $wrongOtp);
+        $fifth = $this->service->verifyOtp('attempts@sac.edu.ph', $wrongOtp);
         self::assertFalse($fifth['valid']);
         self::assertSame(0, $fifth['remaining_attempts']);
 
@@ -102,13 +102,13 @@ final class OtpServiceTest extends TestCase
         self::assertNotNull($row['used_at']);
 
         // Even the real OTP is now rejected
-        $afterLockout = $this->service->verifyOtp('attempts@sak.edu.ph', $issued['otp']);
+        $afterLockout = $this->service->verifyOtp('attempts@sac.edu.ph', $issued['otp']);
         self::assertFalse($afterLockout['valid']);
     }
 
     public function testRateLimitEnforcesMaxThreeRequestsWithinFifteenMinutes(): void
     {
-        $email = 'ratelimit@sak.edu.ph';
+        $email = 'ratelimit@sac.edu.ph';
 
         $otp1 = $this->service->issueOtp($email);
         $otp2 = $this->service->issueOtp($email);
@@ -131,19 +131,19 @@ final class OtpServiceTest extends TestCase
         }
 
         // Different email is unaffected
-        $other = $this->service->issueOtp('other@sak.edu.ph');
+        $other = $this->service->issueOtp('other@sac.edu.ph');
         self::assertMatchesRegularExpression('/^\d{6}$/', $other['otp']);
     }
 
     public function testExpiredOtpIsRejected(): void
     {
-        $issued = $this->service->issueOtp('expired@sak.edu.ph');
+        $issued = $this->service->issueOtp('expired@sac.edu.ph');
         $past = (new DateTimeImmutable('-5 minutes'))->format('Y-m-d H:i:s');
 
         $stmt = $this->pdo->prepare('UPDATE otp_verifications SET expires_at = :past');
         $stmt->execute([':past' => $past]);
 
-        $result = $this->service->verifyOtp('expired@sak.edu.ph', $issued['otp']);
+        $result = $this->service->verifyOtp('expired@sac.edu.ph', $issued['otp']);
         self::assertFalse($result['valid']);
     }
 }

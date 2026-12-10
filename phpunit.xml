@@ -9,7 +9,7 @@
          failOnWarning="true"
          failOnDeprecation="true">
     <testsuites>
-        <testsuite name="SAK Certificate Distributor Test Suite">
+        <testsuite name="SAC Certificate Distributor Test Suite">
             <directory>tests</directory>
         </testsuite>
     </testsuites>

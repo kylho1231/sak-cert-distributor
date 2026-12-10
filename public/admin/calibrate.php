@@ -142,7 +142,7 @@ if (isset($_GET['render']) && $_GET['render'] === 'pdf') {
         $pdfBytes = $builder->buildCalibrationSample($overrides);
 
         header('Content-Type: application/pdf');
-        header('Content-Disposition: inline; filename="SAK-Calibration-Preview.pdf"');
+        header('Content-Disposition: inline; filename="SAC-Calibration-Preview.pdf"');
         header('Content-Length: ' . strlen($pdfBytes));
         header('X-Content-Type-Options: nosniff');
         header('X-Frame-Options: SAMEORIGIN');
@@ -165,7 +165,7 @@ header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: strict-origin-when-cross-origin');
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 
-$appName = $config->getString('APP_NAME', 'SAK Academic Certificate Portal');
+$appName = $config->getString('APP_NAME', 'SAC Academic Certificate Portal');
 $csrfToken = Validator::csrfToken();
 $adminUsername = isset($_SESSION['admin_username']) && is_string($_SESSION['admin_username'])
     ? $_SESSION['admin_username']

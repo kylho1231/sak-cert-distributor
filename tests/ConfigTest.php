@@ -19,7 +19,7 @@ final class ConfigTest extends TestCase
     public function testTypedEnvGettersAndDefaults(): void
     {
         $config = Config::fromArray([
-            'APP_NAME' => 'SAK Portal',
+            'APP_NAME' => 'SAC Portal',
             'OTP_EXPIRY_MINUTES' => '15',
             'BAD_INT' => 'not-a-number',
             'PDF_NAME_Y' => '98.5',
@@ -32,12 +32,12 @@ final class ConfigTest extends TestCase
             'FLAG_FALSE_2' => '0',
             'FLAG_FALSE_3' => 'no',
             'FLAG_FALSE_4' => 'off',
-            'APP_URL' => 'https://certs.sak.edu.ph///',
-            'ALLOWED_EMAIL_DOMAIN' => 'SAK.EDU.PH',
+            'APP_URL' => 'https://certs.sac.edu.ph///',
+            'ALLOWED_EMAIL_DOMAIN' => 'SAC.EDU.PH',
             'PDF_TEMPLATE_PATH' => 'templates/certificate_base.pdf',
         ], dirname(__DIR__));
 
-        self::assertSame('SAK Portal', $config->getString('APP_NAME', 'Fallback'));
+        self::assertSame('SAC Portal', $config->getString('APP_NAME', 'Fallback'));
         self::assertSame('Fallback', $config->getString('MISSING_STR', 'Fallback'));
 
         self::assertSame(15, $config->getInt('OTP_EXPIRY_MINUTES', 10));
@@ -58,14 +58,18 @@ final class ConfigTest extends TestCase
         self::assertFalse($config->getBool('FLAG_FALSE_4', true));
         self::assertTrue($config->getBool('MISSING_BOOL', true));
 
-        self::assertSame('https://certs.sak.edu.ph', $config->appUrl());
-        self::assertSame('sak.edu.ph', $config->allowedDomain());
+        self::assertSame('https://certs.sac.edu.ph', $config->appUrl());
+        self::assertSame('sac.edu.ph', $config->allowedDomain());
         self::assertSame(dirname(__DIR__), $config->rootDir());
         self::assertStringEndsWith('certificate_base.pdf', $config->templatePath());
         self::assertSame(
             dirname(__DIR__) . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'generated',
             $config->generatedDir()
         );
+
+        // Default domain when ALLOWED_EMAIL_DOMAIN is omitted
+        $defaultConfig = Config::fromArray([], dirname(__DIR__));
+        self::assertSame('sac.edu.ph', $defaultConfig->allowedDomain());
     }
 
     public function testGetRgbParsesClampsAndFallsBackToDefault(): void

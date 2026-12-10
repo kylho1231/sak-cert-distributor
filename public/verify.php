@@ -18,7 +18,7 @@ if ($timezone !== '') {
     @date_default_timezone_set($timezone);
 }
 
-$appName = $config->getString('APP_NAME', 'SAK Academic Certificate Portal');
+$appName = $config->getString('APP_NAME', 'SAC Academic Certificate Portal');
 $allowedDomain = $config->allowedDomain();
 
 $rawCode = isset($_GET['code']) && is_string($_GET['code']) ? $_GET['code'] : '';
@@ -258,7 +258,7 @@ $pageTitle = 'Verify Academic Certificate — ' . $appName;
                                 name="code"
                                 type="text"
                                 value="<?= Validator::escape($searchCode) ?>"
-                                placeholder="e.g., SAK-2026-A1B2C3D4"
+                                placeholder="e.g., SAC-2026-A1B2C3D4"
                                 maxlength="64"
                                 autocomplete="off"
                                 spellcheck="false"
@@ -278,7 +278,7 @@ $pageTitle = 'Verify Academic Certificate — ' . $appName;
                         </button>
                     </div>
                     <p id="code-format-hint" class="mt-2 text-xs text-slate-600">
-                        Codes are case-insensitive and consist of letters, numbers, and hyphens (e.g., <span class="font-mono font-medium text-slate-800">SAK-2026-9F8E7D6C</span>).
+                        Codes are case-insensitive and consist of letters, numbers, and hyphens (e.g., <span class="font-mono font-medium text-slate-800">SAC-2026-9F8E7D6C</span>).
                     </p>
                 </form>
             </section>
@@ -508,7 +508,7 @@ $pageTitle = 'Verify Academic Certificate — ' . $appName;
                         Ready to Authenticate a Credential
                     </h2>
                     <p class="mt-2 text-sm text-slate-600 max-w-lg mx-auto leading-relaxed">
-                        Enter a certificate ID in the lookup box above or scan the QR code printed on the bottom-right corner of any official SAK certificate PDF.
+                        Enter a certificate ID in the lookup box above or scan the QR code printed on the bottom-right corner of any official SAC certificate PDF.
                     </p>
                     <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
                         <a href="index.php" class="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-sm font-medium transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy">

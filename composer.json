@@ -1,6 +1,6 @@
 {
     "name": "sak/cert-distributor",
-    "description": "Academic Certificate Distributor & Verification System for @sak.edu.ph",
+    "description": "Academic Certificate Distributor & Verification System for @sac.edu.ph",
     "type": "project",
     "license": "proprietary",
     "require": {

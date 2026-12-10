@@ -117,9 +117,9 @@ jobs:
 
           INDEX_STATUS=$(curl -sS -o /tmp/index.html -w '%{http_code}' http://127.0.0.1:8000/index.php)
           test "${INDEX_STATUS}" -eq 200
-          grep -q 'sak.edu.ph' /tmp/index.html
+          grep -q 'sac.edu.ph' /tmp/index.html
 
-          VERIFY_STATUS=$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/verify.php)
+          VERIFY_STATUS=$(curl -sS -o /dev/null -w '%{http_code}' "http://127.0.0.1:8000/verify.php?code=SAC-2026-NONEXIST")
           test "${VERIFY_STATUS}" -eq 200
 
           LOGIN_STATUS=$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/admin/login.php)
@@ -129,13 +129,29 @@ jobs:
           test "${DASH_STATUS}" -eq 302
           grep -qi 'Location:.*login\.php' /tmp/dash.hdr
 
-          OTP_STATUS=$(curl -sS -o /tmp/otp.json -w '%{http_code}' \
+          OTP_GMAIL_STATUS=$(curl -sS -o /tmp/otp-gmail.json -w '%{http_code}' \
             -X POST -H 'Content-Type: application/json' \
             -d '{"email":"hacker@gmail.com"}' \
             http://127.0.0.1:8000/api/request-otp.php)
-          echo "External email response (${OTP_STATUS}): $(cat /tmp/otp.json)"
-          test "${OTP_STATUS}" -eq 400
-          grep -q '"success":false' /tmp/otp.json
+          echo "External gmail response (${OTP_GMAIL_STATUS}): $(cat /tmp/otp-gmail.json)"
+          test "${OTP_GMAIL_STATUS}" -eq 400
+          grep -q '"success":false' /tmp/otp-gmail.json
+
+          OTP_WRONG_DOMAIN_STATUS=$(curl -sS -o /tmp/otp-wrong.json -w '%{http_code}' \
+            -X POST -H 'Content-Type: application/json' \
+            -d '{"email":"wrong@sak.edu.ph"}' \
+            http://127.0.0.1:8000/api/request-otp.php)
+          echo "Wrong institutional domain response (${OTP_WRONG_DOMAIN_STATUS}): $(cat /tmp/otp-wrong.json)"
+          test "${OTP_WRONG_DOMAIN_STATUS}" -eq 400
+          grep -q '"success":false' /tmp/otp-wrong.json
+
+          OTP_SAC_STATUS=$(curl -sS -o /tmp/otp-sac.json -w '%{http_code}' \
+            -X POST -H 'Content-Type: application/json' \
+            -d '{"email":"notfound@sac.edu.ph"}' \
+            http://127.0.0.1:8000/api/request-otp.php)
+          echo "Valid @sac.edu.ph missing-roster response (${OTP_SAC_STATUS}): $(cat /tmp/otp-sac.json)"
+          test "${OTP_SAC_STATUS}" -eq 404
+          grep -q '"success":false' /tmp/otp-sac.json
 
   docker-build:
     name: Docker Build & Runtime Container Smoke Test
@@ -180,9 +196,9 @@ jobs:
 
           INDEX_STATUS=$(curl -sS -o /tmp/docker-index.html -w '%{http_code}' http://127.0.0.1:10000/index.php)
           test "${INDEX_STATUS}" -eq 200
-          grep -q 'sak.edu.ph' /tmp/docker-index.html
+          grep -q 'sac.edu.ph' /tmp/docker-index.html
 
-          VERIFY_STATUS=$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:10000/verify.php)
+          VERIFY_STATUS=$(curl -sS -o /dev/null -w '%{http_code}' "http://127.0.0.1:10000/verify.php?code=SAC-2026-SAMPLE01")
           test "${VERIFY_STATUS}" -eq 200
 
       - name: Stop and clean up test container

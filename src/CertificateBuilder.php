@@ -22,7 +22,7 @@ final class CertificateBuilder
     private const MIN_AUTO_SCALE_FONT_PT = 10.0;
     private const DEFAULT_SAMPLE_NAME = 'Ma. Peñalosa Niño-Dela Cruz';
     private const DEFAULT_SAMPLE_AWARD = 'Certificate of Academic Excellence';
-    private const DEFAULT_SAMPLE_CODE = 'SAK-2026-SAMPLE01';
+    private const DEFAULT_SAMPLE_CODE = 'SAC-2026-SAMPLE01';
 
     /** @var array<string, string> */
     private const ALLOWED_CORE_FONTS = [
@@ -129,8 +129,8 @@ final class CertificateBuilder
         $pdf = new Fpdi();
         $pdf->SetAutoPageBreak(false);
         $pdf->SetMargins(0.0, 0.0, 0.0);
-        $pdf->SetCreator('SAK Academic Certificate Distributor', true);
-        $pdf->SetAuthor($this->config->getString('APP_NAME', 'SAK Academic Certificate Portal'), true);
+        $pdf->SetCreator('SAC Academic Certificate Distributor', true);
+        $pdf->SetAuthor($this->config->getString('APP_NAME', 'SAC Academic Certificate Portal'), true);
         $pdf->SetTitle('Certificate - ' . $fullName, true);
 
         $pageCount = $pdf->setSourceFile($templatePath);

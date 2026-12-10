@@ -1,13 +1,13 @@
-# Academic Certificate Distributor & Verification System (`@sak.edu.ph`)
+# Academic Certificate Distributor & Verification System (`@sac.edu.ph`)
 
 [![CI](https://github.com/kylho1231/sak-cert-distributor/actions/workflows/ci.yml/badge.svg)](https://github.com/kylho1231/sak-cert-distributor/actions/workflows/ci.yml)
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/kylho1231/sak-cert-distributor)
 
-A production-ready PHP 8.2+ web application for issuing, distributing, and publicly verifying institutional academic certificates restricted exclusively to `@sak.edu.ph` recipients.
+A production-ready PHP 8.2+ web application for issuing, distributing, and publicly verifying institutional academic certificates restricted exclusively to `@sac.edu.ph` recipients.
 
 ## Key Capabilities
 
-- **Strict Institutional Domain Lock (`@sak.edu.ph`):** Enforced across CSV roster imports, student OTP requests, OTP verifications, and frontend validation. External domains (e.g., `@gmail.com`, `@yahoo.com`, subdomains) are rejected.
+- **Strict Institutional Domain Lock (`@sac.edu.ph`):** Enforced across CSV roster imports, student OTP requests, OTP verifications, and frontend validation. External domains (e.g., `@gmail.com`, `@yahoo.com`, subdomains) are rejected.
 - **Student Self-Service Claim Portal (`/index.php`):** 3-step OTP verification workflow with rate limiting (3 requests / 15 min), hashed 6-digit OTPs (10 min expiry, max 5 attempts), HMAC-SHA256 signed temporary download tokens, and optional emailed PDF copy.
 - **Public Authenticity & QR Verification (`/verify.php`):** Every certificate embeds a scannable QR code pointing to `/verify.php?code=...` showing live `VALID`, `REVOKED`, or `NOT FOUND` status.
 - **Dynamic PDF Stamping (`setasign/fpdi` + `setasign/fpdf` + `endroid/qr-code`):** Overlays recipient full name (with auto-scaling and `Ñ`/`ñ` Windows-1252 transliteration), award title, formatted date, certificate code, and crisp vector/raster QR codes onto `templates/certificate_base.pdf`, cached privately in `storage/generated/`.
@@ -141,10 +141,10 @@ Get-Content database/schema.sql | mysql -u root -p
    SMTP_HOST=smtp.gmail.com
    SMTP_PORT=587
    SMTP_ENCRYPTION=tls
-   SMTP_USERNAME=certificates@sak.edu.ph
+   SMTP_USERNAME=certificates@sac.edu.ph
    SMTP_PASSWORD=xxxx-xxxx-xxxx-xxxx
-   SMTP_FROM_EMAIL=certificates@sak.edu.ph
-   SMTP_FROM_NAME="SAK Registrar & Certificates Office"
+   SMTP_FROM_EMAIL=certificates@sac.edu.ph
+   SMTP_FROM_NAME="SAC Registrar & Certificates Office"
    ```
 
 #### Option B: Microsoft 365 / Exchange Online
@@ -152,10 +152,10 @@ Get-Content database/schema.sql | mysql -u root -p
 SMTP_HOST=smtp.office365.com
 SMTP_PORT=587
 SMTP_ENCRYPTION=tls
-SMTP_USERNAME=certificates@sak.edu.ph
+SMTP_USERNAME=certificates@sac.edu.ph
 SMTP_PASSWORD=your-mailbox-or-app-password
-SMTP_FROM_EMAIL=certificates@sak.edu.ph
-SMTP_FROM_NAME="SAK Registrar & Certificates Office"
+SMTP_FROM_EMAIL=certificates@sac.edu.ph
+SMTP_FROM_NAME="SAC Registrar & Certificates Office"
 ```
 
 #### Option C: Local Development with Mailpit (Zero Real Emails Sent)
@@ -166,8 +166,8 @@ SMTP_PORT=1025
 SMTP_ENCRYPTION=none
 SMTP_USERNAME=
 SMTP_PASSWORD=
-SMTP_FROM_EMAIL=certificates@sak.edu.ph
-SMTP_FROM_NAME="SAK Registrar (Local Dev)"
+SMTP_FROM_EMAIL=certificates@sac.edu.ph
+SMTP_FROM_NAME="SAC Registrar (Local Dev)"
 ```
 
 ### 5. Run the Application
@@ -191,7 +191,7 @@ Point `DocumentRoot` directly to the `public/` subdirectory and enable HTTPS:
 
 ```apache
 <VirtualHost *:443>
-    ServerName certificates.sak.edu.ph
+    ServerName certificates.sac.edu.ph
     DocumentRoot /var/www/sak-cert-distributor/public
 
     <Directory /var/www/sak-cert-distributor/public>
@@ -282,7 +282,7 @@ Upload rosters from `/admin/dashboard.php`. Files must be UTF-8 `.csv` (up to 5 
 |---|---|---|
 | `student_id` | Yes | Institutional student or participant ID (max 64 chars) |
 | `full_name` | Yes | Recipient full name (supports UTF-8 including `Ñ`/`ñ`, max 255 chars) |
-| `email` | Yes | Valid institutional email strictly ending in `@sak.edu.ph` (normalized lowercase) |
+| `email` | Yes | Valid institutional email strictly ending in `@sac.edu.ph` (normalized lowercase) |
 | `award_title` | Yes | Certificate / recognition title (max 255 chars) |
 | `event_date` | Yes | ISO date `YYYY-MM-DD` (e.g., `2026-12-10`) |
 
@@ -290,13 +290,13 @@ Upload rosters from `/admin/dashboard.php`. Files must be UTF-8 `.csv` (up to 5 
 
 ```csv
 student_id,full_name,email,award_title,event_date
-2026-00101,Ma. Peñalosa Niño-Dela Cruz,ma.nino@sak.edu.ph,Dean's List — Academic Excellence,2026-12-10
-2026-00102,Juan Carlos Mendoza,juan.mendoza@sak.edu.ph,Outstanding Leadership Award,2026-12-10
-2026-00103,Sofia Andrea Villanueva,sofia.villanueva@sak.edu.ph,Certificate of Participation — ITE Summit,2026-12-10
+2026-00101,Ma. Peñalosa Niño-Dela Cruz,ma.nino@sac.edu.ph,Dean's List — Academic Excellence,2026-12-10
+2026-00102,Juan Carlos Mendoza,juan.mendoza@sac.edu.ph,Outstanding Leadership Award,2026-12-10
+2026-00103,Sofia Andrea Villanueva,sofia.villanueva@sac.edu.ph,Certificate of Participation — ITE Summit,2026-12-10
 ```
 
-- **Upsert behavior:** Existing `@sak.edu.ph` emails update `student_id`, `full_name`, `award_title`, and `event_date` while preserving their existing `certificate_code` and `status`. New emails receive a unique `certificate_code` and `status = 'pending'`.
-- **Fault tolerance:** Invalid or non-`@sak.edu.ph` rows are skipped and reported individually with row number and reason without aborting valid rows in the file.
+- **Upsert behavior:** Existing `@sac.edu.ph` emails update `student_id`, `full_name`, `award_title`, and `event_date` while preserving their existing `certificate_code` and `status`. New emails receive a unique `certificate_code` and `status = 'pending'`.
+- **Fault tolerance:** Invalid or non-`@sac.edu.ph` rows are skipped and reported individually with row number and reason without aborting valid rows in the file.
 
 ---
 
@@ -332,7 +332,7 @@ Before deploying to production, verify every control below:
 - [ ] **DocumentRoot Isolation:** Web server points directly to `public/`; `.htaccess` blocks `.env`, `src/`, `storage/`, `templates/`, `database/`, and `vendor/`.
 - [ ] **Unique Secrets:** `APP_SECRET` is a newly generated 64-char random hex string; `ADMIN_PASSWORD_HASH` uses a strong bcrypt hash (never the `.env.example` password).
 - [ ] **HTTPS / TLS:** `APP_URL` uses `https://` and HSTS/TLS is enabled at the web server or reverse proxy so secure session cookies are enforced.
-- [ ] **Strict Domain Enforcement:** `ALLOWED_EMAIL_DOMAIN=sak.edu.ph` rejects all external domains and subdomains on both client and server.
+- [ ] **Strict Domain Enforcement:** `ALLOWED_EMAIL_DOMAIN=sac.edu.ph` rejects all external domains and subdomains on both client and server.
 - [ ] **OTP Hardening:** 6-digit OTPs are generated via `random_int()`, stored strictly as `password_hash()` digests, expire after `OTP_EXPIRY_MINUTES`, lock out after `OTP_MAX_VERIFY_ATTEMPTS`, and rate-limit per email (`OTP_MAX_REQUESTS_WINDOW` per `OTP_RATE_WINDOW_MINUTES`).
 - [ ] **Signed Private Downloads:** Generated PDFs stay outside `public/` in `storage/generated/`; `public/api/download.php` validates HMAC-SHA256 tokens (with expiration) or an active admin session, and enforces `realpath()` prefix checks against path traversal.
 - [ ] **CSRF & Session Security:** Admin sessions use `HttpOnly`, `SameSite=Lax`, `use_strict_mode=1`, `session_regenerate_id(true)` on login, and constant-time (`hash_equals`) CSRF validation on all admin POST actions.

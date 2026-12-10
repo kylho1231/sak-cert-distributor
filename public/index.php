@@ -12,7 +12,7 @@ header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: strict-origin-when-cross-origin');
 
 $config = Config::load(dirname(__DIR__));
-$appName = $config->getString('APP_NAME', 'SAK Academic Certificate Portal');
+$appName = $config->getString('APP_NAME', 'SAC Academic Certificate Portal');
 $allowedDomain = $config->allowedDomain();
 $otpExpiryMinutes = $config->getInt('OTP_EXPIRY_MINUTES', 10);
 $emailPattern = '^[a-zA-Z0-9._%+\-]+@' . str_replace('.', '\.', $allowedDomain) . '$';
@@ -294,7 +294,7 @@ $pageTitle = 'Claim Your Official Certificate — ' . $appName;
                                     class="w-full sm:max-w-xs min-h-[52px] px-4 py-2.5 rounded-lg border border-slate-300 bg-white font-mono text-2xl tracking-[0.4em] text-center text-slate-900 placeholder:text-slate-300 transition-colors duration-150 focus:outline-none focus:border-navy focus:ring-2 focus:ring-navy/25"
                                 >
                                 <p id="otp-hint" class="mt-1.5 text-xs text-slate-600">
-                                    Check your inbox or institutional spam folder for a message from the SAK Certificates Office.
+                                    Check your inbox or institutional spam folder for a message from the SAC Certificates Office.
                                 </p>
                                 <p id="otp-error" role="alert" class="hidden mt-2 text-sm font-medium text-red-700"></p>
                             </div>
@@ -477,7 +477,7 @@ $pageTitle = 'Claim Your Official Certificate — ' . $appName;
                     <div class="bg-navy text-white rounded-xl p-5 shadow-sm">
                         <h2 class="font-serif text-lg font-bold">Need to Verify a Credential?</h2>
                         <p class="mt-1.5 text-sm text-slate-200 leading-relaxed">
-                            Third-party verifiers and employers can authenticate any SAK certificate code directly without signing in.
+                            Third-party verifiers and employers can authenticate any SAC certificate code directly without signing in.
                         </p>
                         <a href="verify.php" class="mt-4 inline-flex items-center justify-center gap-2 min-h-[44px] w-full px-4 py-2.5 rounded-lg bg-white text-navy hover:bg-navy-soft font-semibold text-sm transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-navy">
                             <span>Open Verification Registry</span>

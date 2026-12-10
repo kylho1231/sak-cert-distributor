@@ -297,7 +297,7 @@ function dispatchSingleRecipient(
             'message' => 'Sent successfully.',
         ];
     } catch (\Throwable $e) {
-        error_log(sprintf('[SAK API bulk-send] Failed recipient #%d (%s): %s', $recipientId, $email, $e->getMessage()));
+        error_log(sprintf('[SAC API bulk-send] Failed recipient #%d (%s): %s', $recipientId, $email, $e->getMessage()));
 
         try {
             Database::logAudit(
@@ -308,7 +308,7 @@ function dispatchSingleRecipient(
                 $ipAddress
             );
         } catch (\Throwable $auditError) {
-            error_log(sprintf('[SAK API bulk-send] Audit log failed: %s', $auditError->getMessage()));
+            error_log(sprintf('[SAC API bulk-send] Audit log failed: %s', $auditError->getMessage()));
         }
 
         return [
@@ -426,7 +426,7 @@ function handleResend(Config $config, \PDO $pdo, array $body): never
             buildRecipientVerifyUrl($config, $certificateCode)
         );
     } catch (\Throwable $e) {
-        error_log(sprintf('[SAK API bulk-send] Resend failed for recipient #%d: %s', $recipientId, $e->getMessage()));
+        error_log(sprintf('[SAC API bulk-send] Resend failed for recipient #%d: %s', $recipientId, $e->getMessage()));
         Validator::jsonResponse(false, 'Unable to resend the certificate email right now. Check SMTP configuration and logs.', null, 500);
     }
 
@@ -511,7 +511,7 @@ if ($method !== 'GET' && $method !== 'POST') {
 try {
     $config = Config::load(dirname(__DIR__, 2));
 } catch (\Throwable $e) {
-    error_log(sprintf('[SAK API bulk-send] Config load failed: %s', $e->getMessage()));
+    error_log(sprintf('[SAC API bulk-send] Config load failed: %s', $e->getMessage()));
     Validator::jsonResponse(false, 'Service configuration error. Please contact the administrator.', null, 500);
 }
 
@@ -554,6 +554,6 @@ try {
 
     Validator::jsonResponse(false, 'Unsupported action.', null, 400);
 } catch (\Throwable $e) {
-    error_log(sprintf('[SAK API bulk-send] Unhandled error: %s in %s:%d', $e->getMessage(), $e->getFile(), $e->getLine()));
+    error_log(sprintf('[SAC API bulk-send] Unhandled error: %s in %s:%d', $e->getMessage(), $e->getFile(), $e->getLine()));
     Validator::jsonResponse(false, 'An unexpected error occurred while processing the request.', null, 500);
 }

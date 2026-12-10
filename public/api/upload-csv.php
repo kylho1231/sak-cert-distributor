@@ -157,7 +157,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
 try {
     $config = Config::load(dirname(__DIR__, 2));
 } catch (\Throwable $e) {
-    error_log(sprintf('[SAK API upload-csv] Config load failed: %s', $e->getMessage()));
+    error_log(sprintf('[SAC API upload-csv] Config load failed: %s', $e->getMessage()));
     Validator::jsonResponse(false, 'Service configuration error. Please contact the administrator.', null, 500);
 }
 
@@ -183,7 +183,7 @@ try {
         400
     );
 } catch (\Throwable $e) {
-    error_log(sprintf('[SAK API upload-csv] CSV open failed: %s', $e->getMessage()));
+    error_log(sprintf('[SAC API upload-csv] CSV open failed: %s', $e->getMessage()));
     Validator::jsonResponse(false, 'Unable to read the uploaded CSV file.', null, 400);
 }
 
@@ -295,6 +295,6 @@ try {
 } catch (CsvException $e) {
     Validator::jsonResponse(false, 'Malformed CSV content encountered while reading rows.', null, 400);
 } catch (\Throwable $e) {
-    error_log(sprintf('[SAK API upload-csv] Import failed: %s in %s:%d', $e->getMessage(), $e->getFile(), $e->getLine()));
+    error_log(sprintf('[SAC API upload-csv] Import failed: %s in %s:%d', $e->getMessage(), $e->getFile(), $e->getLine()));
     Validator::jsonResponse(false, 'An error occurred while importing the CSV roster.', null, 500);
 }

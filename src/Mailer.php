@@ -38,7 +38,7 @@ final class Mailer
             $cleanName = 'Student';
         }
 
-        $appName = $this->config->getString('APP_NAME', 'SAK Academic Certificate Portal');
+        $appName = $this->config->getString('APP_NAME', 'SAC Academic Certificate Portal');
 
         try {
             $mail = $this->createMailer();
@@ -100,7 +100,7 @@ final class Mailer
             $safeFilenameCode = 'CERTIFICATE';
         }
 
-        $appName = $this->config->getString('APP_NAME', 'SAK Academic Certificate Portal');
+        $appName = $this->config->getString('APP_NAME', 'SAC Academic Certificate Portal');
 
         try {
             $mail = $this->createMailer();
@@ -124,7 +124,7 @@ final class Mailer
 
             $mail->addAttachment(
                 $pdfPath,
-                sprintf('SAK-Certificate-%s.pdf', $safeFilenameCode),
+                sprintf('SAC-Certificate-%s.pdf', $safeFilenameCode),
                 PHPMailer::ENCODING_BASE64,
                 'application/pdf'
             );
@@ -158,7 +158,7 @@ final class Mailer
         $username = $this->config->getString('SMTP_USERNAME', '');
         $password = $this->config->getString('SMTP_PASSWORD', '');
         $fromEmail = $this->config->getString('SMTP_FROM_EMAIL', $username);
-        $fromName = $this->config->getString('SMTP_FROM_NAME', 'SAK Registrar & Certificates Office');
+        $fromName = $this->config->getString('SMTP_FROM_NAME', 'SAC Registrar & Certificates Office');
 
         if ($fromEmail === '' || filter_var($fromEmail, FILTER_VALIDATE_EMAIL) === false) {
             throw new RuntimeException('SMTP_FROM_EMAIL must be configured with a valid email address.');

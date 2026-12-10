@@ -33,7 +33,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
 try {
     $config = Config::load(dirname(__DIR__, 2));
 } catch (\Throwable $e) {
-    error_log(sprintf('[SAK API request-otp] Config load failed: %s', $e->getMessage()));
+    error_log(sprintf('[SAC API request-otp] Config load failed: %s', $e->getMessage()));
     Validator::jsonResponse(false, 'Service configuration error. Please contact the administrator.', null, 500);
 }
 
@@ -63,14 +63,14 @@ try {
     $stmt->execute([':email' => $email]);
     $recipient = $stmt->fetch();
 } catch (\Throwable $e) {
-    error_log(sprintf('[SAK API request-otp] Database lookup failed: %s', $e->getMessage()));
+    error_log(sprintf('[SAC API request-otp] Database lookup failed: %s', $e->getMessage()));
     Validator::jsonResponse(false, 'Unable to verify recipient record right now. Please try again later.', null, 500);
 }
 
 if (!is_array($recipient)) {
     Validator::jsonResponse(
         false,
-        'Email address was not found in the official SAK certificate roster.',
+        'Email address was not found in the official SAC certificate roster.',
         null,
         404
     );
@@ -96,16 +96,16 @@ try {
         try {
             Database::logAudit($pdo, $recipientId, 'otp_rate_limited', 'OTP request blocked by rate limit', $ipAddress);
         } catch (\Throwable $auditError) {
-            error_log(sprintf('[SAK API request-otp] Audit log failed: %s', $auditError->getMessage()));
+            error_log(sprintf('[SAC API request-otp] Audit log failed: %s', $auditError->getMessage()));
         }
 
         Validator::jsonResponse(false, $e->getMessage(), null, 429);
     }
 
-    error_log(sprintf('[SAK API request-otp] OTP issuance failed: %s', $e->getMessage()));
+    error_log(sprintf('[SAC API request-otp] OTP issuance failed: %s', $e->getMessage()));
     Validator::jsonResponse(false, 'Unable to generate verification code right now. Please try again later.', null, 500);
 } catch (\Throwable $e) {
-    error_log(sprintf('[SAK API request-otp] Unexpected OTP issuance error: %s', $e->getMessage()));
+    error_log(sprintf('[SAC API request-otp] Unexpected OTP issuance error: %s', $e->getMessage()));
     Validator::jsonResponse(false, 'Unable to generate verification code right now. Please try again later.', null, 500);
 }
 
@@ -116,7 +116,7 @@ try {
     $mailer = new Mailer($config);
     $mailer->sendOtp($email, (string) $recipient['full_name'], $otpCode, $expiryMinutes);
 } catch (\Throwable $e) {
-    error_log(sprintf('[SAK API request-otp] Failed sending OTP email to %s: %s', $email, $e->getMessage()));
+    error_log(sprintf('[SAC API request-otp] Failed sending OTP email to %s: %s', $email, $e->getMessage()));
     Validator::jsonResponse(
         false,
         'Unable to send the verification code email right now. Please try again later or contact the administrator.',
@@ -128,7 +128,7 @@ try {
 try {
     Database::logAudit($pdo, $recipientId, 'otp_requested', '6-digit verification OTP sent', $ipAddress);
 } catch (\Throwable $e) {
-    error_log(sprintf('[SAK API request-otp] Audit log failed after OTP send: %s', $e->getMessage()));
+    error_log(sprintf('[SAC API request-otp] Audit log failed after OTP send: %s', $e->getMessage()));
 }
 
 Validator::jsonResponse(

@@ -21,7 +21,7 @@ if ($timezone !== '') {
 
 Validator::startSecureSession();
 
-$appName = $config->getString('APP_NAME', 'SAK Academic Certificate Portal');
+$appName = $config->getString('APP_NAME', 'SAC Academic Certificate Portal');
 $errorMessage = '';
 $infoMessage = '';
 $submittedUsername = '';

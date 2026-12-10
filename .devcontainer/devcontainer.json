@@ -1,10 +1,10 @@
 {
-  "name": "SAK Academic Certificate Distributor (PHP 8.2)",
+  "name": "SAC Academic Certificate Distributor (PHP 8.2)",
   "image": "mcr.microsoft.com/devcontainers/php:8.2",
   "forwardPorts": [8000],
   "portsAttributes": {
     "8000": {
-      "label": "SAK Certificate Portal",
+      "label": "SAC Certificate Portal",
       "onAutoForward": "openBrowser"
     }
   },

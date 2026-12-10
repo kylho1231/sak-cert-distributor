@@ -29,7 +29,7 @@ final class DatabaseTest extends TestCase
                 }
             }
             $dir = dirname($path);
-            if (is_dir($dir) && str_contains($dir, 'sak_db_test_')) {
+            if (is_dir($dir) && str_contains($dir, 'sac_db_test_')) {
                 @rmdir($dir);
             }
         }
@@ -41,7 +41,7 @@ final class DatabaseTest extends TestCase
     public function testResolveMysqlConfigParsesMysqlUrlWithEncodedCredentials(): void
     {
         $config = Config::fromArray([
-            'MYSQL_URL' => 'mysql://sak_user%40app:P%40ss%23word%21@mysql.railway.internal:3307/sak_prod',
+            'MYSQL_URL' => 'mysql://sac_user%40app:P%40ss%23word%21@mysql.railway.internal:3307/sac_prod',
             'DB_HOST' => 'ignored.example.com',
         ], dirname(__DIR__));
 
@@ -49,11 +49,11 @@ final class DatabaseTest extends TestCase
 
         self::assertSame('mysql.railway.internal', $resolved['host']);
         self::assertSame(3307, $resolved['port']);
-        self::assertSame('sak_prod', $resolved['dbname']);
-        self::assertSame('sak_user@app', $resolved['username']);
+        self::assertSame('sac_prod', $resolved['dbname']);
+        self::assertSame('sac_user@app', $resolved['username']);
         self::assertSame('P@ss#word!', $resolved['password']);
         self::assertSame(
-            'mysql:host=mysql.railway.internal;port=3307;dbname=sak_prod;charset=utf8mb4',
+            'mysql:host=mysql.railway.internal;port=3307;dbname=sac_prod;charset=utf8mb4',
             $resolved['dsn']
         );
     }
@@ -182,10 +182,10 @@ final class DatabaseTest extends TestCase
         $insert->execute([
             ':sid' => '2026-0001',
             ':name' => 'Ma. Peñalosa Niño',
-            ':email' => 'ma.penalosa@sak.edu.ph',
+            ':email' => 'estrabojhon@sac.edu.ph',
             ':award' => 'Academic Excellence',
             ':date' => '2026-12-10',
-            ':code' => 'SAK-2026-SQLITE01',
+            ':code' => 'SAC-2026-SQLITE01',
             ':status' => 'pending',
         ]);
         $recipientId = (int) $pdo->lastInsertId();
@@ -193,8 +193,8 @@ final class DatabaseTest extends TestCase
         Database::logAudit($pdo, $recipientId, 'sqlite_test', 'Verified SQLite schema', '127.0.0.1');
 
         $otpService = new OtpService($pdo, $config);
-        $issued = $otpService->issueOtp('ma.penalosa@sak.edu.ph');
-        $verified = $otpService->verifyOtp('ma.penalosa@sak.edu.ph', $issued['otp']);
+        $issued = $otpService->issueOtp('estrabojhon@sac.edu.ph');
+        $verified = $otpService->verifyOtp('estrabojhon@sac.edu.ph', $issued['otp']);
         self::assertTrue($verified['valid']);
 
         // Verify status CHECK constraint rejects invalid status
@@ -202,10 +202,10 @@ final class DatabaseTest extends TestCase
             $insert->execute([
                 ':sid' => '2026-0002',
                 ':name' => 'Bad Status',
-                ':email' => 'bad.status@sak.edu.ph',
+                ':email' => 'bad.status@sac.edu.ph',
                 ':award' => 'Award',
                 ':date' => '2026-12-10',
-                ':code' => 'SAK-2026-BADSTAT1',
+                ':code' => 'SAC-2026-BADSTAT1',
                 ':status' => 'invalid_status',
             ]);
             self::fail('Expected PDOException for invalid status CHECK constraint.');
@@ -224,7 +224,7 @@ final class DatabaseTest extends TestCase
 
     public function testSqliteFileModeCreatesDirectoryEnablesWalAndPersists(): void
     {
-        $tempDir = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'sak_db_test_' . bin2hex(random_bytes(4));
+        $tempDir = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'sac_db_test_' . bin2hex(random_bytes(4));
         $dbFile = $tempDir . DIRECTORY_SEPARATOR . 'portal.sqlite';
         $this->tempPaths[] = $dbFile;
 

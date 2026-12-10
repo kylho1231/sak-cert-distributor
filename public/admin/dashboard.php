@@ -20,7 +20,7 @@ if ($timezone !== '') {
     @date_default_timezone_set($timezone);
 }
 
-$appName = $config->getString('APP_NAME', 'SAK Academic Certificate Portal');
+$appName = $config->getString('APP_NAME', 'SAC Academic Certificate Portal');
 $allowedDomain = $config->allowedDomain();
 $defaultBatchSize = max(1, min(20, $config->getInt('BULK_BATCH_SIZE', 5)));
 $csrfToken = Validator::csrfToken();
@@ -964,7 +964,7 @@ $pageTitle = 'Admin Dashboard — ' . $appName;
                 const url = URL.createObjectURL(blob);
                 const link = document.createElement('a');
                 link.href = url;
-                link.download = 'sak-roster-template.csv';
+                link.download = 'sac-roster-template.csv';
                 document.body.appendChild(link);
                 link.click();
                 link.remove();

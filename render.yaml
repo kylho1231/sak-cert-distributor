@@ -1,5 +1,5 @@
 # =============================================================================
-# Render Blueprint — Academic Certificate Distributor (@sak.edu.ph)
+# Render Blueprint — Academic Certificate Distributor (@sac.edu.ph)
 # 1-Click Deploy: https://render.com/deploy?repo=https://github.com/kylho1231/sak-cert-distributor
 # =============================================================================
 services:
@@ -10,13 +10,13 @@ services:
     healthCheckPath: /health.php
     envVars:
       - key: APP_NAME
-        value: "SAK Academic Certificate Portal"
+        value: "SAC Academic Certificate Portal"
       - key: APP_ENV
         value: production
       - key: APP_TIMEZONE
         value: Asia/Manila
       - key: ALLOWED_EMAIL_DOMAIN
-        value: sak.edu.ph
+        value: sac.edu.ph
       # Set to your Render service URL (e.g. https://sak-cert-distributor.onrender.com) after first deploy
       - key: APP_URL
         sync: false
@@ -46,9 +46,9 @@ services:
       - key: SMTP_PASSWORD
         sync: false
       - key: SMTP_FROM_EMAIL
-        value: certificates@sak.edu.ph
+        value: certificates@sac.edu.ph
       - key: SMTP_FROM_NAME
-        value: "SAK Registrar & Certificates Office"
+        value: "SAC Registrar & Certificates Office"
       - key: OTP_EXPIRY_MINUTES
         value: "10"
       - key: OTP_MAX_REQUESTS_WINDOW

@@ -100,7 +100,7 @@ function findActiveRecipientByEmail(\PDO $pdo, string $email): array
     if (!is_array($recipient)) {
         Validator::jsonResponse(
             false,
-            'Email address was not found in the official SAK certificate roster.',
+            'Email address was not found in the official SAC certificate roster.',
             null,
             404
         );
@@ -156,7 +156,7 @@ function attemptClaimEmailDelivery(
 
         return ['emailed' => true, 'email_error' => null];
     } catch (\Throwable $e) {
-        error_log(sprintf('[SAK API verify-otp] Optional claim email failed for recipient #%d: %s', $recipientId, $e->getMessage()));
+        error_log(sprintf('[SAC API verify-otp] Optional claim email failed for recipient #%d: %s', $recipientId, $e->getMessage()));
 
         return [
             'emailed' => false,
@@ -317,7 +317,7 @@ function handleEmailCopy(Config $config, array $body): never
             $verifyUrl
         );
     } catch (\Throwable $e) {
-        error_log(sprintf('[SAK API verify-otp] Email copy failed for recipient #%d: %s', $recipientId, $e->getMessage()));
+        error_log(sprintf('[SAC API verify-otp] Email copy failed for recipient #%d: %s', $recipientId, $e->getMessage()));
         Validator::jsonResponse(
             false,
             'Unable to email your certificate right now. Please download the PDF directly or try again later.',
@@ -357,7 +357,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
 try {
     $config = Config::load(dirname(__DIR__, 2));
 } catch (\Throwable $e) {
-    error_log(sprintf('[SAK API verify-otp] Config load failed: %s', $e->getMessage()));
+    error_log(sprintf('[SAC API verify-otp] Config load failed: %s', $e->getMessage()));
     Validator::jsonResponse(false, 'Service configuration error. Please contact the administrator.', null, 500);
 }
 
@@ -383,6 +383,6 @@ try {
 
     Validator::jsonResponse(false, 'Unsupported action.', null, 400);
 } catch (\Throwable $e) {
-    error_log(sprintf('[SAK API verify-otp] Unhandled error: %s in %s:%d', $e->getMessage(), $e->getFile(), $e->getLine()));
+    error_log(sprintf('[SAC API verify-otp] Unhandled error: %s in %s:%d', $e->getMessage(), $e->getFile(), $e->getLine()));
     Validator::jsonResponse(false, 'An unexpected error occurred while processing your request.', null, 500);
 }

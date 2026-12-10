@@ -43,7 +43,7 @@ function authorizeDownloadParams(Config $config): array
     try {
         $payload = Validator::verifyDownloadToken($token, $config->appSecret());
     } catch (\Throwable $e) {
-        error_log(sprintf('[SAK API download] Token verification configuration error: %s', $e->getMessage()));
+        error_log(sprintf('[SAC API download] Token verification configuration error: %s', $e->getMessage()));
         Validator::jsonResponse(false, 'Service configuration error. Please contact the administrator.', null, 500);
     }
 
@@ -141,13 +141,13 @@ function resolveSafePdfPath(Config $config, array $recipient): string
     $resolvedFilePath = realpath($filePath);
 
     if ($resolvedBaseDir === false || $resolvedFilePath === false || !is_file($resolvedFilePath) || !is_readable($resolvedFilePath)) {
-        error_log('[SAK API download] Generated PDF path could not be resolved or read.');
+        error_log('[SAC API download] Generated PDF path could not be resolved or read.');
         Validator::jsonResponse(false, 'Certificate PDF is temporarily unavailable.', null, 500);
     }
 
     $basePrefix = rtrim($resolvedBaseDir, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
     if (!str_starts_with($resolvedFilePath, $basePrefix)) {
-        error_log(sprintf('[SAK API download] Blocked path traversal attempt: %s', $resolvedFilePath));
+        error_log(sprintf('[SAC API download] Blocked path traversal attempt: %s', $resolvedFilePath));
         Validator::jsonResponse(false, 'Access to the requested file is denied.', null, 403);
     }
 
@@ -173,7 +173,7 @@ function streamPdfFile(string $resolvedFilePath, string $certificateCode, bool $
 
     http_response_code(200);
     header('Content-Type: application/pdf');
-    header(sprintf('Content-Disposition: %s; filename="SAK-Certificate-%s.pdf"', $disposition, $safeCode));
+    header(sprintf('Content-Disposition: %s; filename="SAC-Certificate-%s.pdf"', $disposition, $safeCode));
     if ($fileSize !== false) {
         header('Content-Length: ' . $fileSize);
     }
@@ -193,7 +193,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') {
 try {
     $config = Config::load(dirname(__DIR__, 2));
 } catch (\Throwable $e) {
-    error_log(sprintf('[SAK API download] Config load failed: %s', $e->getMessage()));
+    error_log(sprintf('[SAC API download] Config load failed: %s', $e->getMessage()));
     Validator::jsonResponse(false, 'Service configuration error. Please contact the administrator.', null, 500);
 }
 
@@ -215,12 +215,12 @@ try {
             Validator::getClientIp()
         );
     } catch (\Throwable $auditError) {
-        error_log(sprintf('[SAK API download] Audit log failed: %s', $auditError->getMessage()));
+        error_log(sprintf('[SAC API download] Audit log failed: %s', $auditError->getMessage()));
     }
 
     $inline = ((string) ($_GET['inline'] ?? '0')) === '1';
     streamPdfFile($safePdfPath, (string) $recipient['certificate_code'], $inline);
 } catch (\Throwable $e) {
-    error_log(sprintf('[SAK API download] Unhandled error: %s in %s:%d', $e->getMessage(), $e->getFile(), $e->getLine()));
+    error_log(sprintf('[SAC API download] Unhandled error: %s in %s:%d', $e->getMessage(), $e->getFile(), $e->getLine()));
     Validator::jsonResponse(false, 'Unable to stream the certificate PDF right now.', null, 500);
 }
