@@ -1,0 +1,190 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  php-test-and-audit:
+    name: PHP 8.2 Lint, PHPUnit, MySQL & HTTP Smoke Test
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci_root_password
+          MYSQL_DATABASE: sak_cert_distributor
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -u root -pci_root_password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up PHP 8.2
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.2"
+          extensions: pdo, pdo_mysql, pdo_sqlite, iconv, mbstring, openssl, json, gd
+          tools: composer:v2
+          coverage: none
+
+      - name: Validate composer.json (strict)
+        run: composer validate --strict --no-interaction
+
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Audit Composer dependencies
+        run: composer audit --no-interaction
+
+      - name: Lint all PHP files
+        run: |
+          set -euo pipefail
+          find src public tests -type f -name '*.php' -print0 | xargs -0 -n1 php -l
+
+      - name: Run PHPUnit test suite
+        run: vendor/bin/phpunit --display-deprecations --display-warnings
+
+      - name: Import MySQL schema and verify real MySQL PDO connectivity
+        run: |
+          set -euo pipefail
+          if ! command -v mysql >/dev/null 2>&1; then
+            sudo apt-get update && sudo apt-get install -y --no-install-recommends mysql-client
+          fi
+          mysql -h 127.0.0.1 -P 3306 -u root -pci_root_password < database/schema.sql
+          php -r '
+            require "vendor/autoload.php";
+            $cfg = App\Config::fromArray([
+              "DB_DRIVER" => "mysql",
+              "MYSQL_URL" => "mysql://root:ci_root_password@127.0.0.1:3306/sak_cert_distributor",
+            ], getcwd());
+            App\Database::reset();
+            $pdo = App\Database::getConnection($cfg);
+            $tables = $pdo->query("SHOW TABLES")->fetchAll(PDO::FETCH_COLUMN);
+            sort($tables);
+            $expected = ["audit_logs", "otp_verifications", "recipients"];
+            if ($tables !== $expected) {
+              fwrite(STDERR, "Unexpected MySQL tables: " . implode(",", $tables) . PHP_EOL);
+              exit(1);
+            }
+            App\Database::logAudit($pdo, null, "ci_smoke_check", "MySQL schema verified", "127.0.0.1");
+            $count = (int) $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE action = '\''ci_smoke_check'\''")->fetchColumn();
+            if ($count !== 1) {
+              fwrite(STDERR, "Expected 1 audit_logs row, got {$count}" . PHP_EOL);
+              exit(1);
+            }
+            echo "MySQL PDO smoke check passed (tables: " . implode(", ", $tables) . ")\n";
+          '
+
+      - name: Live PHP built-in server HTTP smoke test
+        env:
+          APP_ENV: testing
+          APP_URL: http://127.0.0.1:8000
+          APP_SECRET: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+          DB_DRIVER: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: "3306"
+          DB_NAME: sak_cert_distributor
+          DB_USER: root
+          DB_PASS: ci_root_password
+        run: |
+          set -euo pipefail
+          php -S 127.0.0.1:8000 -t public >/tmp/php-ci-server.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:8000/health.php >/dev/null 2>&1; then
+              break
+            fi
+            sleep 0.5
+          done
+
+          HEALTH=$(curl -fsS http://127.0.0.1:8000/health.php)
+          echo "Health: ${HEALTH}"
+          echo "${HEALTH}" | grep -q '"status":"ok"'
+
+          INDEX_STATUS=$(curl -sS -o /tmp/index.html -w '%{http_code}' http://127.0.0.1:8000/index.php)
+          test "${INDEX_STATUS}" -eq 200
+          grep -q 'sak.edu.ph' /tmp/index.html
+
+          VERIFY_STATUS=$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/verify.php)
+          test "${VERIFY_STATUS}" -eq 200
+
+          LOGIN_STATUS=$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/admin/login.php)
+          test "${LOGIN_STATUS}" -eq 200
+
+          DASH_STATUS=$(curl -sS -D /tmp/dash.hdr -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/admin/dashboard.php)
+          test "${DASH_STATUS}" -eq 302
+          grep -qi 'Location:.*login\.php' /tmp/dash.hdr
+
+          OTP_STATUS=$(curl -sS -o /tmp/otp.json -w '%{http_code}' \
+            -X POST -H 'Content-Type: application/json' \
+            -d '{"email":"hacker@gmail.com"}' \
+            http://127.0.0.1:8000/api/request-otp.php)
+          echo "External email response (${OTP_STATUS}): $(cat /tmp/otp.json)"
+          test "${OTP_STATUS}" -eq 400
+          grep -q '"success":false' /tmp/otp.json
+
+  docker-build:
+    name: Docker Build & Runtime Container Smoke Test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build production Docker image
+        run: docker build -t sak-cert-distributor:ci .
+
+      - name: Run container smoke test (dynamic PORT=10000 + SQLite)
+        run: |
+          set -euo pipefail
+          docker run -d --name sak-ci-app \
+            -p 127.0.0.1:10000:10000 \
+            -e PORT=10000 \
+            -e APP_ENV=production \
+            -e APP_URL=http://127.0.0.1:10000 \
+            -e APP_SECRET=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef \
+            -e DB_DRIVER=sqlite \
+            sak-cert-distributor:ci
+
+          READY=0
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:10000/health.php >/tmp/docker-health.json 2>/dev/null; then
+              READY=1
+              break
+            fi
+            sleep 1
+          done
+
+          if [ "${READY}" -ne 1 ]; then
+            echo "Container failed to become healthy. Logs:" >&2
+            docker logs sak-ci-app >&2
+            exit 1
+          fi
+
+          cat /tmp/docker-health.json
+          grep -q '"status":"ok"' /tmp/docker-health.json
+
+          INDEX_STATUS=$(curl -sS -o /tmp/docker-index.html -w '%{http_code}' http://127.0.0.1:10000/index.php)
+          test "${INDEX_STATUS}" -eq 200
+          grep -q 'sak.edu.ph' /tmp/docker-index.html
+
+          VERIFY_STATUS=$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:10000/verify.php)
+          test "${VERIFY_STATUS}" -eq 200
+
+      - name: Stop and clean up test container
+        if: always()
+        run: docker rm -f sak-ci-app || true

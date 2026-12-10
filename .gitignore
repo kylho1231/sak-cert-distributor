@@ -1,0 +1,25 @@
+# Environment & secrets (keep .env.example tracked)
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Composer dependencies
+/vendor/
+
+# Generated certificates & SQLite database files (keep .gitkeep & .htaccess tracked)
+/storage/generated/*.pdf
+/storage/*.sqlite
+/storage/*.sqlite-shm
+/storage/*.sqlite-wal
+!storage/generated/.gitkeep
+
+# Testing & logs
+/.phpunit.cache/
+*.log
+
+# OS & IDE artifacts
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

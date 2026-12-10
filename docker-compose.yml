@@ -1,0 +1,78 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8000:80"
+    environment:
+      APP_NAME: "SAK Academic Certificate Portal"
+      APP_ENV: "development"
+      APP_URL: "http://localhost:8000"
+      # Local development secret only — generate a unique 64-char hex string for production
+      APP_SECRET: "${APP_SECRET:-0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}"
+      APP_TIMEZONE: "Asia/Manila"
+      ALLOWED_EMAIL_DOMAIN: "sak.edu.ph"
+      DB_DRIVER: "mysql"
+      DB_HOST: "db"
+      DB_PORT: "3306"
+      DB_NAME: "sak_cert_distributor"
+      DB_USER: "sak_user"
+      DB_PASS: "sak_local_pass"
+      SMTP_HOST: "mailpit"
+      SMTP_PORT: "1025"
+      SMTP_ENCRYPTION: "none"
+      SMTP_USERNAME: ""
+      SMTP_PASSWORD: ""
+      SMTP_FROM_EMAIL: "certificates@sak.edu.ph"
+      SMTP_FROM_NAME: "SAK Registrar (Local Docker)"
+      ADMIN_USERNAME: "admin"
+      # Local dev password: ChangeMeNow!2026 (dollar signs escaped as $$ for Docker Compose)
+      ADMIN_PASSWORD_HASH: "$$2y$$12$$BWcBHfx1Ji7uga3dE2FRx.ioafxcIPscLv2u1Wm1uqbtMGkpzW2Y2"
+      OTP_EXPIRY_MINUTES: "10"
+      OTP_MAX_REQUESTS_WINDOW: "3"
+      OTP_RATE_WINDOW_MINUTES: "15"
+      OTP_MAX_VERIFY_ATTEMPTS: "5"
+      DOWNLOAD_TOKEN_TTL_SECONDS: "900"
+      BULK_BATCH_SIZE: "5"
+      PDF_TEMPLATE_PATH: "templates/certificate_base.pdf"
+      PDF_DEBUG_GRID: "false"
+    volumes:
+      - ./storage/generated:/var/www/html/storage/generated
+    depends_on:
+      db:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    restart: unless-stopped
+
+  db:
+    image: mariadb:10.11
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    environment:
+      MARIADB_DATABASE: "sak_cert_distributor"
+      MARIADB_USER: "sak_user"
+      MARIADB_PASSWORD: "sak_local_pass"
+      MARIADB_ROOT_PASSWORD: "sak_root_local_pass"
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+    restart: unless-stopped
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+    restart: unless-stopped
+
+volumes:
+  db_data:

@@ -1,0 +1,67 @@
+# =============================================================================
+# Render Blueprint — Academic Certificate Distributor (@sak.edu.ph)
+# 1-Click Deploy: https://render.com/deploy?repo=https://github.com/kylho1231/sak-cert-distributor
+# =============================================================================
+services:
+  - type: web
+    name: sak-cert-distributor
+    runtime: docker
+    plan: free
+    healthCheckPath: /health.php
+    envVars:
+      - key: APP_NAME
+        value: "SAK Academic Certificate Portal"
+      - key: APP_ENV
+        value: production
+      - key: APP_TIMEZONE
+        value: Asia/Manila
+      - key: ALLOWED_EMAIL_DOMAIN
+        value: sak.edu.ph
+      # Set to your Render service URL (e.g. https://sak-cert-distributor.onrender.com) after first deploy
+      - key: APP_URL
+        sync: false
+      # Auto-generated cryptographically secure secret for HMAC-SHA256 signed download tokens
+      - key: APP_SECRET
+        generateValue: true
+      # Defaults to zero-config SQLite for instant Render Free Tier preview.
+      # For persistent production storage, attach an external MySQL/MariaDB database
+      # (e.g., Railway MySQL, PlanetScale, Aiven, or AWS RDS), switch DB_DRIVER to "mysql",
+      # import database/schema.sql, and set MYSQL_URL (mysql://user:pass@host:3306/dbname).
+      - key: DB_DRIVER
+        value: sqlite
+      - key: ADMIN_USERNAME
+        value: admin
+      # Generate with: php -r "echo password_hash('your-strong-password', PASSWORD_BCRYPT, ['cost' => 12]);"
+      # Note: In Render Dashboard, enter the raw $2y$12$... hash WITHOUT surrounding single quotes.
+      - key: ADMIN_PASSWORD_HASH
+        sync: false
+      - key: SMTP_HOST
+        value: smtp.gmail.com
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_ENCRYPTION
+        value: tls
+      - key: SMTP_USERNAME
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: SMTP_FROM_EMAIL
+        value: certificates@sak.edu.ph
+      - key: SMTP_FROM_NAME
+        value: "SAK Registrar & Certificates Office"
+      - key: OTP_EXPIRY_MINUTES
+        value: "10"
+      - key: OTP_MAX_REQUESTS_WINDOW
+        value: "3"
+      - key: OTP_RATE_WINDOW_MINUTES
+        value: "15"
+      - key: OTP_MAX_VERIFY_ATTEMPTS
+        value: "5"
+      - key: DOWNLOAD_TOKEN_TTL_SECONDS
+        value: "900"
+      - key: BULK_BATCH_SIZE
+        value: "5"
+      - key: PDF_TEMPLATE_PATH
+        value: templates/certificate_base.pdf
+      - key: PDF_DEBUG_GRID
+        value: "false"
