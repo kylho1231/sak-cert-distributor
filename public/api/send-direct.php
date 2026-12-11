@@ -11,7 +11,8 @@ use App\Validator;
 
 const MAX_PDF_UPLOAD_BYTES = 15_728_640; // 15 MB
 const UPLOAD_RETENTION_SECONDS = 7200; // 2 hours
-const MAX_BATCH_RECIPIENTS = 10;
+const MAX_BATCH_RECIPIENTS = 100;
+const MAX_RECIPIENTS_ERROR = 'A maximum of 100 recipients per send is allowed.';
 const DEFAULT_EMAIL_SUBJECT = 'Certificate of Participation — Career Ready Seminar';
 const DEFAULT_EMAIL_MESSAGE = "Thank you for attending our seminar on \"Career Ready: Creating Resumes and Application Letters.\"\n\nHere is your official Certificate of Participation. Thank you for being part of the seminar, and we wish you every success ahead!";
 const DEFAULT_AWARD_TITLE = 'Career Ready: Creating Resumes and Application Letters.';
@@ -673,7 +674,7 @@ function deliverSingleDirectRecipient(
 }
 
 /**
- * Handles POST action 'send_batch': dispatches a chunk of 1..10 recipients in direct or stamp mode.
+ * Handles POST action 'send_batch': dispatches 1..100 recipients in direct or stamp mode.
  *
  * @param array<string, mixed> $body
  */
@@ -689,14 +690,15 @@ function handleSendBatch(Config $config, array $body): never
     }
 
     $rawRecipients = $body['recipients'] ?? null;
-    if (!is_array($rawRecipients) || $rawRecipients === [] || count($rawRecipients) > MAX_BATCH_RECIPIENTS) {
-        Validator::jsonResponse(
-            false,
-            sprintf('Provide between 1 and %d recipients per batch.', MAX_BATCH_RECIPIENTS),
-            null,
-            400
-        );
+    if (!is_array($rawRecipients) || $rawRecipients === []) {
+        Validator::jsonResponse(false, 'Provide at least 1 recipient to send.', null, 400);
     }
+
+    if (count($rawRecipients) > MAX_BATCH_RECIPIENTS) {
+        Validator::jsonResponse(false, MAX_RECIPIENTS_ERROR, null, 400);
+    }
+
+    @set_time_limit(300);
 
     $uploadId = isset($body['upload_id']) && is_string($body['upload_id']) ? trim($body['upload_id']) : 'default';
     $source = resolvePdfSource($config, $uploadId);

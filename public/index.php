@@ -163,7 +163,7 @@ $pageTitle = 'Career Ready Seminar — Certificate Sender | ' . $appName;
                     Send Career Ready Seminar Certificates to Your Classmates
                 </h1>
                 <p class="mt-2 text-base text-slate-600 max-w-3xl leading-relaxed">
-                    Use the pre-loaded <strong class="font-semibold text-slate-900">St. Anthony&rsquo;s College Career Ready Certificate</strong> or upload your own PDF, paste or import up to 60+ Gmail or institutional emails, preview the output, and dispatch everyone&rsquo;s certificate in safe batches.
+                    Use the pre-loaded <strong class="font-semibold text-slate-900">St. Anthony&rsquo;s College Career Ready Certificate</strong> or upload your own PDF, paste or import <strong class="font-semibold text-slate-900">up to 100 recipients per send</strong> (Gmail or <span class="font-mono text-sm text-navy">@sac.edu.ph</span>), preview the output, and send everyone&rsquo;s certificate attachment in one click.
                 </p>
             </div>
 
@@ -206,7 +206,7 @@ $pageTitle = 'Career Ready Seminar — Certificate Sender | ' . $appName;
                                 <div class="min-w-0">
                                     <div class="flex flex-wrap items-center gap-2">
                                         <span class="text-sm font-bold text-slate-900">Stamp Each Classmate&rsquo;s Name onto Blank Certificate</span>
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-gold-soft text-gold border border-amber-200">Recommended for 60 Classmates</span>
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-gold-soft text-gold border border-amber-200">Recommended for up to 100 Recipients</span>
                                     </div>
                                     <p class="mt-1 text-xs text-slate-600 leading-relaxed">
                                         Pre-loaded with your <strong class="text-slate-800">St. Anthony&rsquo;s College Career Ready Certificate</strong> (or upload a custom blank PDF). Each classmate receives a PDF personalized with their full name.
@@ -355,7 +355,7 @@ $pageTitle = 'Career Ready Seminar — Certificate Sender | ' . $appName;
                 </div>
             </section>
 
-            <!-- STEP 2: Classmate Recipients (Built for 60+ Emails) -->
+            <!-- STEP 2: Classmate Recipients (Up to 100 Recipients per Send) -->
             <section aria-labelledby="heading-step-2" class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
                 <div class="px-6 py-4 bg-slate-50/80 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
                     <div class="flex items-center gap-3">
@@ -364,7 +364,7 @@ $pageTitle = 'Career Ready Seminar — Certificate Sender | ' . $appName;
                             <h2 id="heading-step-2" class="font-serif text-xl sm:text-2xl font-bold text-slate-900 leading-tight">
                                 Classmate Recipients
                             </h2>
-                            <p class="text-xs text-slate-600">Accepts Gmail, <span class="font-mono">@sac.edu.ph</span>, and all valid email addresses &mdash; built for 60+ classmates.</p>
+                            <p class="text-xs text-slate-600">Paste or import up to 100 Gmail or <span class="font-mono">@sac.edu.ph</span> emails &mdash; one click sends everyone&rsquo;s certificate attachment cleanly (up to 100 recipients per send).</p>
                         </div>
                     </div>
 
@@ -429,6 +429,9 @@ $pageTitle = 'Career Ready Seminar — Certificate Sender | ' . $appName;
                             <span id="recipients-valid-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-slate-200 text-slate-800 tabular-nums">
                                 0 valid recipients ready
                             </span>
+                            <span id="recipients-capacity-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-semibold bg-white text-slate-700 border border-slate-300 tabular-nums">
+                                0 / 100 recipients
+                            </span>
                             <span id="recipients-invalid-badge" class="hidden inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-900 border border-amber-300 tabular-nums">
                                 0 issues
                             </span>
@@ -439,6 +442,25 @@ $pageTitle = 'Career Ready Seminar — Certificate Sender | ' . $appName;
                             class="hidden inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg border border-amber-300 bg-white hover:bg-amber-50 text-amber-900 text-xs font-semibold transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
                         >
                             <span>Remove Invalid Lines</span>
+                        </button>
+                    </div>
+
+                    <!-- Over-100 Limit Warning Banner -->
+                    <div id="recipients-limit-box" role="alert" aria-live="polite" class="hidden rounded-lg border border-red-300 bg-red-50 px-4 py-3.5 flex flex-wrap items-center justify-between gap-3 text-sm text-red-950">
+                        <div class="flex items-start gap-2.5 min-w-0">
+                            <svg class="w-5 h-5 text-red-700 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="12" cy="12" r="10" />
+                                <line x1="12" y1="8" x2="12" y2="12" />
+                                <line x1="12" y1="16" x2="12.01" y2="16" />
+                            </svg>
+                            <p id="recipients-limit-text" class="font-medium leading-snug"></p>
+                        </div>
+                        <button
+                            id="btn-keep-first-100"
+                            type="button"
+                            class="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-lg bg-red-700 hover:bg-red-800 text-white text-xs font-semibold shadow-sm transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700 focus-visible:ring-offset-2 shrink-0"
+                        >
+                            <span>Keep First 100 Only</span>
                         </button>
                     </div>
 
@@ -835,6 +857,7 @@ Here is your official Certificate of Participation. Thank you for being part of 
         (() => {
             const CSRF_TOKEN = <?= json_encode($csrfToken, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
             const DEFAULT_NAME_Y = <?= json_encode($defaultNameY) ?>;
+            const MAX_RECIPIENTS_PER_SEND = 100;
             const BATCH_SIZE = 5;
             const EMAIL_REGEX = /^[^\s@<>",;]+@[^\s@<>",;]+\.[^\s@<>",;]{2,}$/;
 
@@ -880,8 +903,12 @@ Here is your official Certificate of Participation. Thank you for being part of 
                 btnClearRecipients: document.getElementById('btn-clear-recipients'),
                 recipientsInput: document.getElementById('recipients-input'),
                 recipientsValidBadge: document.getElementById('recipients-valid-badge'),
+                recipientsCapacityBadge: document.getElementById('recipients-capacity-badge'),
                 recipientsInvalidBadge: document.getElementById('recipients-invalid-badge'),
                 btnRemoveInvalid: document.getElementById('btn-remove-invalid'),
+                recipientsLimitBox: document.getElementById('recipients-limit-box'),
+                recipientsLimitText: document.getElementById('recipients-limit-text'),
+                btnKeepFirst100: document.getElementById('btn-keep-first-100'),
                 recipientsIssuesBox: document.getElementById('recipients-issues-box'),
                 recipientsIssuesList: document.getElementById('recipients-issues-list'),
                 emailSubject: document.getElementById('email-subject'),
@@ -1353,11 +1380,30 @@ Here is your official Certificate of Participation. Thank you for being part of 
             function renderRecipientStats() {
                 const vCount = state.validRecipients.length;
                 const iCount = state.invalidLines.length;
+                const isOverLimit = vCount > MAX_RECIPIENTS_PER_SEND;
 
                 els.recipientsValidBadge.textContent = vCount + ' valid recipient' + (vCount === 1 ? '' : 's') + ' ready';
-                els.recipientsValidBadge.className = vCount > 0
-                    ? 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-verified-soft text-emerald-900 border border-emerald-200 tabular-nums'
-                    : 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-slate-200 text-slate-800 tabular-nums';
+                els.recipientsValidBadge.className = isOverLimit
+                    ? 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-red-100 text-red-900 border border-red-300 tabular-nums'
+                    : vCount > 0
+                        ? 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-verified-soft text-emerald-900 border border-emerald-200 tabular-nums'
+                        : 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-slate-200 text-slate-800 tabular-nums';
+
+                els.recipientsCapacityBadge.textContent = vCount + ' / ' + MAX_RECIPIENTS_PER_SEND + ' recipients';
+                els.recipientsCapacityBadge.className = isOverLimit
+                    ? 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-bold bg-red-50 text-red-900 border border-red-300 tabular-nums'
+                    : vCount > 0
+                        ? 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-semibold bg-white text-navy border border-navy/25 tabular-nums'
+                        : 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-semibold bg-white text-slate-700 border border-slate-300 tabular-nums';
+
+                if (isOverLimit) {
+                    els.recipientsLimitText.textContent =
+                        'Maximum is ' + MAX_RECIPIENTS_PER_SEND + ' recipients per send (currently ' + vCount + '). Please trim your list to ' + MAX_RECIPIENTS_PER_SEND + ' or fewer before sending.';
+                    els.recipientsLimitBox.classList.remove('hidden');
+                } else {
+                    els.recipientsLimitBox.classList.add('hidden');
+                    els.recipientsLimitText.textContent = '';
+                }
 
                 if (iCount > 0) {
                     els.recipientsInvalidBadge.textContent = iCount + ' invalid / duplicate line' + (iCount === 1 ? '' : 's');
@@ -1375,17 +1421,27 @@ Here is your official Certificate of Participation. Thank you for being part of 
                 }
             }
 
-            els.recipientsInput.addEventListener('input', parseRecipientsTextarea);
-
-            els.btnRemoveInvalid.addEventListener('click', () => {
-                const cleanedLines = state.validRecipients.map((r) => {
+            function formatRecipientsAsLines(recipients) {
+                return recipients.map((r) => {
                     const needsQuotes = r.name.includes(',');
                     const formattedName = needsQuotes ? '"' + r.name.replace(/"/g, '""') + '"' : r.name;
                     return formattedName + ', ' + r.email;
-                });
-                els.recipientsInput.value = cleanedLines.join('\n');
+                }).join('\n');
+            }
+
+            els.recipientsInput.addEventListener('input', parseRecipientsTextarea);
+
+            els.btnRemoveInvalid.addEventListener('click', () => {
+                els.recipientsInput.value = formatRecipientsAsLines(state.validRecipients);
                 parseRecipientsTextarea();
                 showToast('Removed invalid and duplicate lines.', 'success');
+            });
+
+            els.btnKeepFirst100.addEventListener('click', () => {
+                const trimmed = state.validRecipients.slice(0, MAX_RECIPIENTS_PER_SEND);
+                els.recipientsInput.value = formatRecipientsAsLines(trimmed);
+                parseRecipientsTextarea();
+                showToast('Trimmed recipient list to the first ' + trimmed.length + ' valid recipients.', 'success');
             });
 
             els.btnClearRecipients.addEventListener('click', () => {
@@ -1568,13 +1624,18 @@ Here is your official Certificate of Participation. Thank you for being part of 
 
             function updateSendButtonState() {
                 const count = state.validRecipients.length;
+                const isOverLimit = count > MAX_RECIPIENTS_PER_SEND;
                 const blockedByIncompatiblePdf = state.mode === 'stamp' && !state.fpdiCompatible;
-                els.btnSendAll.disabled = state.isSending || count === 0 || blockedByIncompatiblePdf;
+                els.btnSendAll.disabled = state.isSending || count === 0 || isOverLimit || blockedByIncompatiblePdf;
 
                 if (!state.isSending) {
-                    els.btnSendAllLabel.textContent = count > 0
-                        ? 'Send Certificates to All ' + count + ' Recipient' + (count === 1 ? '' : 's')
-                        : 'Send Certificates to All Recipients';
+                    if (isOverLimit) {
+                        els.btnSendAllLabel.textContent = 'Too Many Recipients (' + count + ' / ' + MAX_RECIPIENTS_PER_SEND + ' Max)';
+                    } else if (count > 0) {
+                        els.btnSendAllLabel.textContent = 'Send Certificates to All ' + count + ' Recipient' + (count === 1 ? '' : 's');
+                    } else {
+                        els.btnSendAllLabel.textContent = 'Send Certificates to All Recipients';
+                    }
                 }
             }
 
@@ -1596,6 +1657,14 @@ Here is your official Certificate of Participation. Thank you for being part of 
 
             async function runBatchDispatch(targetRecipients) {
                 if (state.isSending || targetRecipients.length === 0) return;
+
+                if (targetRecipients.length > MAX_RECIPIENTS_PER_SEND) {
+                    showToast(
+                        'Maximum is ' + MAX_RECIPIENTS_PER_SEND + ' recipients per send (currently ' + targetRecipients.length + '). Please trim your list to ' + MAX_RECIPIENTS_PER_SEND + ' or fewer.',
+                        'error'
+                    );
+                    return;
+                }
 
                 if (state.mode === 'stamp' && !state.fpdiCompatible) {
                     showToast('Switch to Direct Attach Mode or upload a compatible PDF before sending.', 'warning');
