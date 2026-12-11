@@ -451,16 +451,25 @@ function handleUploadPdf(Config $config): never
 
     $originalName = is_string($file['name'] ?? null) ? $file['name'] : '';
     $extension = strtolower(pathinfo($originalName, PATHINFO_EXTENSION));
-    if ($extension !== 'pdf') {
-        Validator::jsonResponse(false, 'Only .pdf files are accepted.', null, 400);
+    $allowedExtensions = ['pdf', 'jpg', 'jpeg', 'png'];
+    if (!in_array($extension, $allowedExtensions, true)) {
+        Validator::jsonResponse(false, 'Only .pdf, .jpg, .jpeg, and .png certificate files are accepted.', null, 400);
     }
 
     $tmpPath = is_string($file['tmp_name'] ?? null) ? $file['tmp_name'] : '';
     if ($tmpPath === '' || !is_file($tmpPath) || !is_readable($tmpPath) || !is_uploaded_file($tmpPath)) {
-        Validator::jsonResponse(false, 'Uploaded PDF file could not be verified.', null, 400);
+        Validator::jsonResponse(false, 'Uploaded certificate file could not be verified.', null, 400);
     }
 
-    if (!hasPdfMagicHeader($tmpPath)) {
+    $isImageUpload = in_array($extension, ['jpg', 'jpeg', 'png'], true);
+
+    if ($isImageUpload) {
+        $imageInfo = @getimagesize($tmpPath);
+        $detectedType = is_array($imageInfo) ? ($imageInfo[2] ?? 0) : 0;
+        if (!in_array($detectedType, [IMAGETYPE_JPEG, IMAGETYPE_PNG], true)) {
+            Validator::jsonResponse(false, 'Uploaded file is not a valid JPG or PNG picture.', null, 400);
+        }
+    } elseif (!hasPdfMagicHeader($tmpPath)) {
         Validator::jsonResponse(false, 'Uploaded file is not a valid PDF document (missing %PDF- header).', null, 400);
     }
 
@@ -470,31 +479,65 @@ function handleUploadPdf(Config $config): never
     $uploadId = bin2hex(random_bytes(16));
     $savedPath = $uploadsDir . DIRECTORY_SEPARATOR . $uploadId . '.pdf';
 
-    if (!move_uploaded_file($tmpPath, $savedPath)) {
-        error_log('[SAC API send-direct] move_uploaded_file failed.');
-        Validator::jsonResponse(false, 'Unable to store the uploaded PDF file. Please try again.', null, 500);
-    }
-
     $fpdiCompatible = false;
     $normalized = false;
+    $convertedFromImage = false;
 
-    try {
-        $builder = new CertificateBuilder($config);
-        $normalizedPath = $builder->normalizePdfForFpdi($savedPath);
-        if ($normalizedPath !== $savedPath && is_file($normalizedPath)) {
-            replaceUploadedPdfAtomically($normalizedPath, $savedPath, $uploadsDir, $uploadId);
-            $normalized = true;
+    if ($isImageUpload) {
+        $tempImagePath = $uploadsDir . DIRECTORY_SEPARATOR . $uploadId . '.src.' . $extension;
+        if (!move_uploaded_file($tmpPath, $tempImagePath)) {
+            error_log('[SAC API send-direct] move_uploaded_file failed for image.');
+            Validator::jsonResponse(false, 'Unable to store the uploaded certificate picture. Please try again.', null, 500);
         }
-        $fpdiCompatible = true;
-    } catch (\Throwable $e) {
-        error_log(sprintf('[SAC API send-direct] Uploaded PDF not FPDI-compatible (direct attach still allowed): %s', $e->getMessage()));
-        $fpdiCompatible = false;
-        $normalized = false;
+
+        try {
+            $builder = new CertificateBuilder($config);
+            $builder->convertImageToPdf($tempImagePath, $savedPath);
+            $fpdiCompatible = true;
+            $convertedFromImage = true;
+        } catch (\RuntimeException $e) {
+            if (is_file($savedPath)) {
+                @unlink($savedPath);
+            }
+            Validator::jsonResponse(false, $e->getMessage(), null, 400);
+        } catch (\Throwable $e) {
+            if (is_file($savedPath)) {
+                @unlink($savedPath);
+            }
+            error_log(sprintf('[SAC API send-direct] Image-to-PDF conversion failed: %s', $e->getMessage()));
+            Validator::jsonResponse(false, 'Unable to convert the uploaded certificate picture to PDF. Try a standard JPG or PDF.', null, 400);
+        } finally {
+            if (is_file($tempImagePath)) {
+                @unlink($tempImagePath);
+            }
+        }
+    } else {
+        if (!move_uploaded_file($tmpPath, $savedPath)) {
+            error_log('[SAC API send-direct] move_uploaded_file failed.');
+            Validator::jsonResponse(false, 'Unable to store the uploaded PDF file. Please try again.', null, 500);
+        }
+
+        try {
+            $builder = new CertificateBuilder($config);
+            $normalizedPath = $builder->normalizePdfForFpdi($savedPath);
+            if ($normalizedPath !== $savedPath && is_file($normalizedPath)) {
+                replaceUploadedPdfAtomically($normalizedPath, $savedPath, $uploadsDir, $uploadId);
+                $normalized = true;
+            }
+            $fpdiCompatible = true;
+        } catch (\Throwable $e) {
+            error_log(sprintf('[SAC API send-direct] Uploaded PDF not FPDI-compatible (direct attach still allowed): %s', $e->getMessage()));
+            $fpdiCompatible = false;
+            $normalized = false;
+        }
     }
 
     $cleanOriginalName = Validator::sanitizeText(basename($originalName), 180);
     if ($cleanOriginalName === '') {
         $cleanOriginalName = 'Career-Ready-Certificate.pdf';
+    } elseif ($convertedFromImage) {
+        $stem = pathinfo($cleanOriginalName, PATHINFO_FILENAME);
+        $cleanOriginalName = ($stem !== '' ? $stem : 'Career-Ready-Certificate') . '.pdf';
     }
 
     $finalSize = filesize($savedPath);
@@ -510,14 +553,17 @@ function handleUploadPdf(Config $config): never
         'size_bytes' => $sizeBytes,
         'fpdi_compatible' => $fpdiCompatible,
         'normalized' => $normalized,
+        'converted_from_image' => $convertedFromImage,
         'created_at' => time(),
     ];
 
-    $message = $fpdiCompatible
-        ? ($normalized
-            ? 'PDF uploaded and optimized for name stamping.'
-            : 'PDF uploaded and verified — ready for name stamping or direct attachment.')
-        : 'PDF uploaded and verified for Direct Attach Mode (name stamping requires PDF 1.4 or qpdf).';
+    $message = $convertedFromImage
+        ? 'Certificate picture uploaded and converted to a crisp PDF — ready for name stamping or direct attachment.'
+        : ($fpdiCompatible
+            ? ($normalized
+                ? 'PDF uploaded and optimized for name stamping.'
+                : 'PDF uploaded and verified — ready for name stamping or direct attachment.')
+            : 'PDF uploaded and verified for Direct Attach Mode (name stamping requires PDF 1.4 or qpdf).');
 
     Validator::jsonResponse(
         true,
@@ -528,6 +574,7 @@ function handleUploadPdf(Config $config): never
             'size_bytes' => $sizeBytes,
             'fpdi_compatible' => $fpdiCompatible,
             'normalized' => $normalized,
+            'converted_from_image' => $convertedFromImage,
         ],
         200
     );

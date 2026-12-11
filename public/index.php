@@ -237,7 +237,7 @@ $pageTitle = 'Career Ready Seminar — Certificate Sender | ' . $appName;
                         <div class="lg:col-span-7 space-y-3">
                             <div class="flex items-center justify-between gap-2">
                                 <label for="pdf-file-input" class="block text-sm font-semibold text-slate-800">
-                                    Upload Custom Certificate PDF <span id="pdf-optional-tag" class="font-normal text-slate-500">(Optional &mdash; SAC template already loaded)</span>
+                                    Upload Custom Certificate (PDF, JPG, or PNG) <span id="pdf-optional-tag" class="font-normal text-slate-500">(Optional &mdash; SAC template already loaded)</span>
                                 </label>
                                 <button
                                     id="btn-reset-default-pdf"
@@ -259,7 +259,7 @@ $pageTitle = 'Career Ready Seminar — Certificate Sender | ' . $appName;
                                     id="pdf-file-input"
                                     name="pdf_file"
                                     type="file"
-                                    accept=".pdf,application/pdf"
+                                    accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
                                     class="sr-only"
                                 >
                                 <div class="flex flex-col items-center">
@@ -275,10 +275,10 @@ $pageTitle = 'Career Ready Seminar — Certificate Sender | ' . $appName;
                                         </svg>
                                     </span>
                                     <p id="pdf-dropzone-title" class="text-sm font-semibold text-slate-800">
-                                        Drop your <span class="font-mono">.pdf</span> here or <span class="text-navy underline underline-offset-2">browse files</span>
+                                        Drop your <span class="font-mono">.pdf</span>, <span class="font-mono">.jpg</span>, or <span class="font-mono">.png</span> here or <span class="text-navy underline underline-offset-2">browse files</span>
                                     </p>
                                     <p id="pdf-dropzone-meta" class="mt-1 text-xs text-slate-600">
-                                        Supports PDF up to 15 MB &middot; Automatic FPDI compatibility check &amp; Canva PDF normalization
+                                        Supports PDF, JPG, JPEG, and PNG up to 15 MB &middot; Pictures auto-convert to crisp PDF for stamping or direct sending
                                     </p>
                                 </div>
                             </div>
@@ -1053,19 +1053,22 @@ Here is your official Certificate of Participation. Thank you for being part of 
             async function handlePdfUpload(file) {
                 if (!file) return;
 
-                if (!file.name.toLowerCase().endsWith('.pdf') && file.type !== 'application/pdf') {
-                    showPdfFeedback('<strong>Invalid file type:</strong> Please select a valid <span class="font-mono">.pdf</span> certificate file.', 'error');
+                const lowerName = file.name.toLowerCase();
+                const isAllowedExt = lowerName.endsWith('.pdf') || lowerName.endsWith('.jpg') || lowerName.endsWith('.jpeg') || lowerName.endsWith('.png');
+                const isAllowedMime = ['application/pdf', 'image/jpeg', 'image/png'].includes(file.type);
+                if (!isAllowedExt && !isAllowedMime) {
+                    showPdfFeedback('<strong>Invalid file type:</strong> Please select a valid <span class="font-mono">.pdf</span>, <span class="font-mono">.jpg</span>, <span class="font-mono">.jpeg</span>, or <span class="font-mono">.png</span> certificate file.', 'error');
                     return;
                 }
 
                 if (file.size > 15 * 1024 * 1024) {
-                    showPdfFeedback('<strong>File too large:</strong> Maximum allowed PDF upload size is 15 MB.', 'error');
+                    showPdfFeedback('<strong>File too large:</strong> Maximum allowed upload size is 15 MB.', 'error');
                     return;
                 }
 
                 els.pdfUploadIcon.classList.add('hidden');
                 els.pdfUploadSpinner.classList.remove('hidden');
-                els.pdfDropzoneTitle.textContent = 'Validating & verifying PDF...';
+                els.pdfDropzoneTitle.textContent = 'Validating & preparing certificate...';
 
                 const formData = new FormData();
                 formData.append('action', 'upload_pdf');
@@ -1093,7 +1096,7 @@ Here is your official Certificate of Participation. Thank you for being part of 
                     if (!response.ok || !payload || !payload.success || !payload.data) {
                         const errMsg = (payload && payload.message) ? payload.message : 'PDF upload failed.';
                         showPdfFeedback('<strong>Upload failed:</strong> ' + escapeHtml(errMsg), 'error');
-                        els.pdfDropzoneTitle.innerHTML = 'Drop your <span class="font-mono">.pdf</span> here or <span class="text-navy underline underline-offset-2">browse files</span>';
+                        els.pdfDropzoneTitle.innerHTML = 'Drop your <span class="font-mono">.pdf</span>, <span class="font-mono">.jpg</span>, or <span class="font-mono">.png</span> here or <span class="text-navy underline underline-offset-2">browse files</span>';
                         return;
                     }
 
@@ -1104,7 +1107,7 @@ Here is your official Certificate of Participation. Thank you for being part of 
                     state.fpdiCompatible = data.fpdi_compatible !== false;
 
                     els.pdfDropzoneTitle.textContent = 'Uploaded: ' + state.uploadedFilename;
-                    els.pdfDropzoneMeta.textContent = formatBytes(state.uploadedSizeBytes) + ' — click or drop another PDF to replace';
+                    els.pdfDropzoneMeta.textContent = formatBytes(state.uploadedSizeBytes) + ' — click or drop another PDF/JPG/PNG to replace';
 
                     refreshPdfStatusPill();
                     updateSendButtonState();
@@ -1131,6 +1134,11 @@ Here is your official Certificate of Participation. Thank you for being part of 
                                 );
                             });
                         }
+                    } else if (data.converted_from_image) {
+                        showPdfFeedback(
+                            '<strong>Picture Converted to PDF &mdash; No Errors:</strong> <span class="font-mono">' + escapeHtml(state.uploadedFilename) + '</span> (' + escapeHtml(formatBytes(state.uploadedSizeBytes)) + ') is ready for name stamping or direct sending.',
+                            'success'
+                        );
                     } else {
                         const normNote = data.normalized ? ' (auto-normalized for clean name stamping)' : '';
                         showPdfFeedback(
@@ -1139,7 +1147,7 @@ Here is your official Certificate of Participation. Thank you for being part of 
                         );
                     }
 
-                    showToast('Certificate PDF uploaded and verified.', 'success');
+                    showToast(data.converted_from_image ? 'Certificate picture converted to PDF and ready.' : 'Certificate PDF uploaded and verified.', 'success');
                 } catch (err) {
                     const msg = err instanceof Error ? err.message : 'Network error uploading PDF.';
                     showPdfFeedback('<strong>Upload error:</strong> ' + escapeHtml(msg), 'error');
@@ -1159,8 +1167,8 @@ Here is your official Certificate of Participation. Thank you for being part of 
                 state.uploadedFilename = '';
                 state.uploadedSizeBytes = 0;
                 state.fpdiCompatible = true;
-                els.pdfDropzoneTitle.innerHTML = 'Drop your <span class="font-mono">.pdf</span> here or <span class="text-navy underline underline-offset-2">browse files</span>';
-                els.pdfDropzoneMeta.textContent = 'Supports PDF up to 15 MB · Automatic FPDI compatibility check & Canva PDF normalization';
+                els.pdfDropzoneTitle.innerHTML = 'Drop your <span class="font-mono">.pdf</span>, <span class="font-mono">.jpg</span>, or <span class="font-mono">.png</span> here or <span class="text-navy underline underline-offset-2">browse files</span>';
+                els.pdfDropzoneMeta.textContent = 'Supports PDF, JPG, JPEG, and PNG up to 15 MB · Pictures auto-convert to crisp PDF for stamping or direct sending';
                 els.pdfUploadFeedback.classList.add('hidden');
                 refreshPdfStatusPill();
                 updateSendButtonState();

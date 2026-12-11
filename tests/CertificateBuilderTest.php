@@ -234,4 +234,55 @@ final class CertificateBuilderTest extends TestCase
         self::assertNotSame($withoutFooter, $withFooter);
         self::assertGreaterThan(strlen($withoutFooter), strlen($withFooter));
     }
+
+    public function testConvertImageToPdfConvertsValidJpegAndSupportsStamping(): void
+    {
+        $builder = new CertificateBuilder($this->config);
+        $jpegBytes = base64_decode(
+            '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAMCAgMCAgMDAwMEAwMEBQgFBQQEBQoHBwYIDAoMDAsKCwsNDhIQDQ4RDgsLEBYQERMUFRUVDA8XGBYUGBIUFRT/2wBDAQMEBAUEBQkFBQkUDQsNFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBT/wAARCAAeACgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD9U6KKKACiiigAooooAKKKKACiiigAooooA//Z',
+            true
+        );
+        self::assertIsString($jpegBytes);
+
+        $tmpJpg = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'sac_test_' . bin2hex(random_bytes(6)) . '.jpg';
+        $tmpPdf = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'sac_test_' . bin2hex(random_bytes(6)) . '.pdf';
+        file_put_contents($tmpJpg, $jpegBytes);
+
+        try {
+            $builder->convertImageToPdf($tmpJpg, $tmpPdf);
+            self::assertFileExists($tmpPdf);
+            $convertedBytes = (string) file_get_contents($tmpPdf);
+            self::assertStringStartsWith('%PDF-', $convertedBytes);
+            self::assertStringContainsString('%%EOF', $convertedBytes);
+
+            $stamped = $builder->renderForCustomTemplate(
+                $tmpPdf,
+                ['full_name' => 'Jhon Estrabo', 'certificate_code' => 'SAC-2026-IMG0001'],
+                ['name_y' => 93.0],
+                false
+            );
+            self::assertStringStartsWith('%PDF-', $stamped);
+            self::assertStringContainsString('%%EOF', $stamped);
+            self::assertGreaterThan(strlen($convertedBytes), strlen($stamped));
+        } finally {
+            @unlink($tmpJpg);
+            @unlink($tmpPdf);
+        }
+    }
+
+    public function testConvertImageToPdfRejectsInvalidImageFile(): void
+    {
+        $builder = new CertificateBuilder($this->config);
+        $fakeJpg = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'sac_fake_' . bin2hex(random_bytes(6)) . '.jpg';
+        $tmpPdf = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'sac_fake_' . bin2hex(random_bytes(6)) . '.pdf';
+        file_put_contents($fakeJpg, 'not a real jpeg');
+
+        try {
+            $this->expectException(\RuntimeException::class);
+            $builder->convertImageToPdf($fakeJpg, $tmpPdf);
+        } finally {
+            @unlink($fakeJpg);
+            @unlink($tmpPdf);
+        }
+    }
 }

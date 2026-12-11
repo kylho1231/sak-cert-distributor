@@ -875,6 +875,128 @@ final class CertificateBuilder
         return $value === '' ? $default : $value;
     }
 
+    /**
+     * Converts a validated JPEG or PNG certificate picture into an aspect-preserving PDF 1.4 file
+     * suitable for both direct email attachment and FPDI name stamping.
+     */
+    public function convertImageToPdf(string $imagePath, string $outputPdfPath): void
+    {
+        if ($imagePath === '' || !is_file($imagePath) || !is_readable($imagePath)) {
+            throw new RuntimeException('Uploaded certificate image could not be read.');
+        }
+
+        $imageInfo = @getimagesize($imagePath);
+        if (!is_array($imageInfo) || !isset($imageInfo[0], $imageInfo[1], $imageInfo[2])) {
+            throw new RuntimeException('Uploaded file is not a valid JPG or PNG image.');
+        }
+
+        $widthPx = (int) $imageInfo[0];
+        $heightPx = (int) $imageInfo[1];
+        $imageType = (int) $imageInfo[2];
+
+        if ($widthPx < 10 || $heightPx < 10 || $widthPx > 12000 || $heightPx > 12000) {
+            throw new RuntimeException('Certificate image dimensions are out of supported bounds (10–12000 px).');
+        }
+
+        $fpdfType = match ($imageType) {
+            IMAGETYPE_JPEG => 'JPG',
+            IMAGETYPE_PNG => 'PNG',
+            default => throw new RuntimeException('Only JPG, JPEG, and PNG certificate images are supported.'),
+        };
+
+        $isLandscape = $widthPx >= $heightPx;
+        $orientation = $isLandscape ? 'L' : 'P';
+        $pageWidthMm = $isLandscape ? 279.4 : 215.9;
+        $pageHeightMm = round($pageWidthMm * ($heightPx / $widthPx), 2);
+
+        $embedPath = $imagePath;
+        $embedType = $fpdfType;
+        $tempFlattenedJpg = null;
+
+        try {
+            $pdfBytes = $this->renderSingleImagePdfBytes($embedPath, $embedType, $orientation, $pageWidthMm, $pageHeightMm);
+        } catch (\Throwable $firstError) {
+            if ($fpdfType !== 'PNG') {
+                throw new RuntimeException(
+                    'Unable to convert the uploaded JPG image into a certificate PDF.',
+                    0,
+                    $firstError
+                );
+            }
+
+            if (!extension_loaded('gd') || !function_exists('imagecreatefrompng')) {
+                throw new RuntimeException(
+                    'This PNG uses transparency or interlacing. Please upload it as a JPG (.jpg) or PDF file instead.',
+                    0,
+                    $firstError
+                );
+            }
+
+            $tempFlattenedJpg = $this->flattenPngToJpegTemp($imagePath, $widthPx, $heightPx);
+            try {
+                $pdfBytes = $this->renderSingleImagePdfBytes($tempFlattenedJpg, 'JPG', $orientation, $pageWidthMm, $pageHeightMm);
+            } finally {
+                if (is_file($tempFlattenedJpg)) {
+                    @unlink($tempFlattenedJpg);
+                }
+            }
+        }
+
+        $this->writeAtomically($outputPdfPath, $pdfBytes);
+    }
+
+    private function renderSingleImagePdfBytes(
+        string $imagePath,
+        string $fpdfType,
+        string $orientation,
+        float $pageWidthMm,
+        float $pageHeightMm,
+    ): string {
+        $pdf = new Fpdi();
+        $pdf->SetAutoPageBreak(false);
+        $pdf->SetMargins(0.0, 0.0, 0.0);
+        $pdf->SetCreator('SAC Academic Certificate Distributor', true);
+        $pdf->AddPage($orientation, [$pageWidthMm, $pageHeightMm]);
+        $pdf->Image($imagePath, 0.0, 0.0, $pageWidthMm, $pageHeightMm, $fpdfType);
+
+        $output = $pdf->Output('S');
+        if (!is_string($output) || !str_starts_with($output, '%PDF-')) {
+            throw new RuntimeException('Failed to generate PDF from certificate image.');
+        }
+
+        return $output;
+    }
+
+    private function flattenPngToJpegTemp(string $pngPath, int $widthPx, int $heightPx): string
+    {
+        $source = @imagecreatefrompng($pngPath);
+        if ($source === false) {
+            throw new RuntimeException('Unable to decode uploaded PNG image.');
+        }
+
+        $canvas = imagecreatetruecolor($widthPx, $heightPx);
+        if ($canvas === false) {
+            imagedestroy($source);
+            throw new RuntimeException('Unable to allocate image canvas for PNG conversion.');
+        }
+
+        $white = imagecolorallocate($canvas, 255, 255, 255);
+        imagefilledrectangle($canvas, 0, 0, $widthPx, $heightPx, $white);
+        imagealphablending($canvas, true);
+        imagecopy($canvas, $source, 0, 0, 0, 0, $widthPx, $heightPx);
+        imagedestroy($source);
+
+        $tmpJpg = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'sac_img_' . bin2hex(random_bytes(8)) . '.jpg';
+        $saved = @imagejpeg($canvas, $tmpJpg, 96);
+        imagedestroy($canvas);
+
+        if (!$saved || !is_file($tmpJpg)) {
+            throw new RuntimeException('Unable to convert PNG image to JPEG for PDF embedding.');
+        }
+
+        return $tmpJpg;
+    }
+
     private function writeAtomically(string $targetPath, string $contents): void
     {
         $tempPath = $targetPath . '.' . bin2hex(random_bytes(4)) . '.tmp';
