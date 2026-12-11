@@ -292,7 +292,7 @@ $pageTitle = 'Career Ready Seminar — Certificate Sender | ' . $appName;
                             <div id="stamp-options-group" class="space-y-3.5">
                                 <div>
                                     <label for="sample-name" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
-                                        Sample Name for PDF Preview
+                                        Sample Name <span class="font-normal normal-case text-slate-500">(Preview Only &mdash; real names come from Step 2)</span>
                                     </label>
                                     <input
                                         id="sample-name"
@@ -408,7 +408,7 @@ $pageTitle = 'Career Ready Seminar — Certificate Sender | ' . $appName;
                 <div class="p-6 space-y-4">
                     <div>
                         <label for="recipients-input" class="block text-sm font-semibold text-slate-800 mb-1.5">
-                            Paste Classmates (one per line: <span class="font-mono font-normal text-navy">Full Name, classmate@gmail.com</span> or <span class="font-mono font-normal text-navy">classmate@gmail.com</span>)
+                            Paste Classmates (one per line: <span class="font-mono font-normal text-navy">Full Name, classmate@gmail.com</span> or <span class="font-mono font-normal text-navy">Full Name classmate@gmail.com</span>)
                         </label>
                         <textarea
                             id="recipients-input"
@@ -444,6 +444,9 @@ $pageTitle = 'Career Ready Seminar — Certificate Sender | ' . $appName;
                             <span>Remove Invalid Lines</span>
                         </button>
                     </div>
+
+                    <!-- Live Name Stamp Preview / Missing-Name Warning -->
+                    <div id="recipients-names-preview" aria-live="polite" class="hidden rounded-lg border px-4 py-3 text-xs space-y-1.5"></div>
 
                     <!-- Over-100 Limit Warning Banner -->
                     <div id="recipients-limit-box" role="alert" aria-live="polite" class="hidden rounded-lg border border-red-300 bg-red-50 px-4 py-3.5 flex flex-wrap items-center justify-between gap-3 text-sm text-red-950">
@@ -911,6 +914,7 @@ Here is your official Certificate of Participation. Thank you for being part of 
                 btnKeepFirst100: document.getElementById('btn-keep-first-100'),
                 recipientsIssuesBox: document.getElementById('recipients-issues-box'),
                 recipientsIssuesList: document.getElementById('recipients-issues-list'),
+                recipientsNamesPreview: document.getElementById('recipients-names-preview'),
                 emailSubject: document.getElementById('email-subject'),
                 emailMessage: document.getElementById('email-message'),
                 messageCharCount: document.getElementById('message-char-count'),
@@ -1305,6 +1309,14 @@ Here is your official Certificate of Participation. Thank you for being part of 
                 } else if (line.includes(';')) {
                     parts = line.split(';').map((s) => s.trim());
                 } else {
+                    // Check for space-separated "Full Name email@domain.com" or "email@domain.com Full Name"
+                    const tokens = line.split(/\s+/).filter(Boolean);
+                    const emailTokenIdx = tokens.findIndex((tok) => EMAIL_REGEX.test(tok));
+                    if (emailTokenIdx !== -1 && tokens.length > 1) {
+                        const email = tokens[emailTokenIdx].toLowerCase();
+                        const nameTokens = tokens.filter((_, idx) => idx !== emailTokenIdx);
+                        return { name: nameTokens.join(' ').replace(/^["']|["']$/g, '').trim(), email };
+                    }
                     // Single token (just email)
                     return { name: '', email: line.toLowerCase() };
                 }
@@ -1365,8 +1377,9 @@ Here is your official Certificate of Participation. Thank you for being part of 
                     }
 
                     seenEmails.add(parsed.email);
-                    const displayName = parsed.name || deriveNameFromEmail(parsed.email);
-                    valid.push({ name: displayName, email: parsed.email });
+                    const hasExplicitName = Boolean(parsed.name && parsed.name.trim() !== '');
+                    const displayName = hasExplicitName ? parsed.name.trim() : deriveNameFromEmail(parsed.email);
+                    valid.push({ name: displayName, email: parsed.email, derived: !hasExplicitName });
                 });
 
                 state.validRecipients = valid;
@@ -1411,6 +1424,31 @@ Here is your official Certificate of Participation. Thank you for being part of 
                 } else {
                     els.recipientsLimitBox.classList.add('hidden');
                     els.recipientsLimitText.textContent = '';
+                }
+
+                if (vCount > 0 && state.mode === 'stamp') {
+                    const derivedItems = state.validRecipients.filter((r) => r.derived);
+                    const sampleList = state.validRecipients
+                        .slice(0, 5)
+                        .map((r) => '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white border border-slate-200 font-medium text-slate-900">' + escapeHtml(r.name) + ' <span class="text-slate-400 font-mono text-[11px]">&rarr; ' + escapeHtml(r.email) + '</span></span>')
+                        .join(' ');
+                    const moreNote = vCount > 5 ? ' <span class="text-slate-600">+ ' + (vCount - 5) + ' more</span>' : '';
+
+                    if (derivedItems.length > 0) {
+                        const example = derivedItems[0];
+                        els.recipientsNamesPreview.className = 'rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950 space-y-2';
+                        els.recipientsNamesPreview.innerHTML =
+                            '<p><strong>Heads up &mdash; ' + derivedItems.length + ' email' + (derivedItems.length === 1 ? ' has' : 's have') + ' no full name typed in Step 2:</strong> the name <span class="font-mono font-semibold">' + escapeHtml(example.name) + '</span> was auto-guessed from <span class="font-mono">' + escapeHtml(example.email) + '</span>. To print the exact name with spaces, write <span class="font-mono font-semibold">Full Name, ' + escapeHtml(example.email) + '</span> (or <span class="font-mono font-semibold">Full Name ' + escapeHtml(example.email) + '</span>) in Step 2.</p>' +
+                            '<div class="flex flex-wrap items-center gap-1.5"><span class="font-semibold text-amber-900">Will stamp:</span> ' + sampleList + moreNote + '</div>';
+                    } else {
+                        els.recipientsNamesPreview.className = 'rounded-lg border border-emerald-200 bg-verified-soft/60 px-4 py-3 text-xs text-emerald-950 space-y-1.5';
+                        els.recipientsNamesPreview.innerHTML =
+                            '<div class="flex flex-wrap items-center gap-1.5"><span class="font-semibold text-emerald-900">Exact names that will stamp on certificates:</span> ' + sampleList + moreNote + '</div>';
+                    }
+                    els.recipientsNamesPreview.classList.remove('hidden');
+                } else {
+                    els.recipientsNamesPreview.classList.add('hidden');
+                    els.recipientsNamesPreview.innerHTML = '';
                 }
 
                 if (iCount > 0) {
