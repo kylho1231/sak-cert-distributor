@@ -236,7 +236,7 @@ final class Config
             'show_award' => $this->getBool('PDF_SHOW_AWARD', false),
             'show_date' => $this->getBool('PDF_SHOW_DATE', false),
             'font_family' => $this->getString('PDF_FONT_FAMILY', 'Times'),
-            'name_y' => $this->getFloat('PDF_NAME_Y', 90.0),
+            'name_y' => $this->getFloat('PDF_NAME_Y', 93.0),
             'name_font_size' => $this->getFloat('PDF_NAME_FONT_SIZE', 28.0),
             'name_color' => $this->getRgb('PDF_NAME_COLOR', [11, 46, 89]),
             'award_y' => $this->getFloat('PDF_AWARD_Y', 126.0),

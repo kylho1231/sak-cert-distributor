@@ -97,7 +97,7 @@ final class ConfigTest extends TestCase
         self::assertFalse($layout['show_award']);
         self::assertFalse($layout['show_date']);
         self::assertSame('Times', $layout['font_family']);
-        self::assertSame(90.0, $layout['name_y']);
+        self::assertSame(93.0, $layout['name_y']);
         self::assertSame(28.0, $layout['name_font_size']);
         self::assertSame([11, 46, 89], $layout['name_color']);
         self::assertSame(126.0, $layout['award_y']);

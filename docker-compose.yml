@@ -40,7 +40,7 @@ services:
       PDF_SHOW_AWARD: "false"
       PDF_SHOW_DATE: "false"
       PDF_FONT_FAMILY: "Times"
-      PDF_NAME_Y: "90"
+      PDF_NAME_Y: "93"
       PDF_NAME_FONT_SIZE: "28"
       PDF_NAME_COLOR: "11,46,89"
       PDF_AWARD_Y: "126"
